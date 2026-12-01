@@ -36,4 +36,4 @@ python3 -I scripts/excalidraw_to_svg.py diagrams/*.excalidraw content/modules/RO
 
 Downloaded reference material lives in `sources/`, tracked in [sources/INDEX.md](sources/INDEX.md).
 
-Not official documentation. Versions and status are as of 2026-11-20.
+Not official documentation. Concepts and sources as of 2026-11-20; the "in our lab" status was re-checked against the built `spiffe-spire` branch of the workshop repo on 2026-12-01 (OpenShell 0.0.116, ZTWIM 1.1.3, RHBK 26.4.18 with `spiffe` + `client-auth-federated` on).

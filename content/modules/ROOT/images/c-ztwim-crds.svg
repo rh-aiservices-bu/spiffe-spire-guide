@@ -36,7 +36,7 @@
 <text x="645.0" y="270.6" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="645.0" dy="0.0">container: spire-server</tspan><tspan x="645.0" dy="16.2">container: controller-manager</tspan><tspan x="645.0" dy="16.2">PVC (sqlite3)</tspan></text>
 <rect x="850" y="210" width="330" height="120" rx="10" fill="#d0ebff" stroke="#1971c2" stroke-width="2"/>
 <text x="1015.0" y="255.4" font-size="15" fill="#1971c2" text-anchor="middle"><tspan x="1015.0" dy="0.0">Deployment</tspan><tspan x="1015.0" dy="18.8">spire-spiffe-oidc-discovery-provider</tspan></text>
-<text x="1015.0" y="295.0" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="1015.0" dy="0.0">+ Route oidc-discovery.&lt;apps&gt;</tspan></text>
+<text x="1015.0" y="295.0" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="1015.0" dy="0.0">+ Route spire-oidc.&lt;apps&gt;</tspan></text>
 <rect x="480" y="380" width="330" height="90" rx="10" fill="#d0ebff" stroke="#1971c2" stroke-width="2"/>
 <text x="645.0" y="420.4" font-size="17" fill="#1971c2" text-anchor="middle"><tspan x="645.0" dy="0.0">DaemonSet spire-agent</tspan></text>
 <text x="645.0" y="441.9" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="645.0" dy="0.0">1 per node</tspan></text>
@@ -55,7 +55,7 @@
 <text x="390.0" y="443.3" font-size="14" fill="#1971c2" text-anchor="start"><tspan x="390.0" dy="0.0">entries</tspan></text>
 <rect x="1260" y="200" width="260" height="140" rx="10" fill="#d3f9d8" stroke="#2f9e44" stroke-width="2"/>
 <text x="1390.0" y="241.3" font-size="18" fill="#2f9e44" text-anchor="middle"><tspan x="1390.0" dy="0.0">Your pod</tspan></text>
-<text x="1390.0" y="263.1" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="1390.0" dy="0.0">volume: csi.spiffe.io</tspan><tspan x="1390.0" dy="16.2">SPIFFE_ENDPOINT_SOCKET=</tspan><tspan x="1390.0" dy="16.2">unix:///run/spire/sockets/</tspan><tspan x="1390.0" dy="16.2">spire-agent.sock</tspan></text>
+<text x="1390.0" y="263.1" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="1390.0" dy="0.0">volume: csi.spiffe.io</tspan><tspan x="1390.0" dy="16.2">(OpenShell mounts it at</tspan><tspan x="1390.0" dy="16.2">/spiffe-workload-api/</tspan><tspan x="1390.0" dy="16.2">spire-agent.sock)</tspan></text>
 <path d="M1182.0 425.0 L1300.0 342.0" fill="none" stroke="#2f9e44" stroke-width="2" marker-end="url(#ah)"/>
 <text x="1220.0" y="413.3" font-size="14" fill="#2f9e44" text-anchor="start"><tspan x="1220.0" dy="0.0">socket</tspan></text>
 <rect x="1260" y="420" width="260" height="120" rx="10" fill="#f3d9fa" stroke="#9c36b5" stroke-width="2"/>

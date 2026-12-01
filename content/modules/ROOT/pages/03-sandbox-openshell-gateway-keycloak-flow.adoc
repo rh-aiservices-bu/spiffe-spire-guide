@@ -11,7 +11,7 @@ link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this ch
 .OpenShell sandbox to MCP Gateway, end to end
 image::e-sandbox-to-mcp-end-to-end.svg[OpenShell sandbox to MCP Gateway, end to end,link=self]
 
-*Status flag:* everything below about `token++_++grant` and the SPIFFE broker is what the *upstream OpenShell docs* describe. *Our lab runs chart 0.0.92 and CLI `openshell-cli:0.1` (`automation/gitops/tenant-openshell/values.yaml:8,61`), whose provider profiles are static-credential only.* Robert verified that live. To use any of this, OpenShell needs an upgrade.
+*Status flag (updated 2026-12-01):* the `token++_++exchange` flow below is *what the lab runs*. The `spiffe-spire` branch upgraded OpenShell from chart 0.0.92 to **0.0.116** (gateway, supervisor and CLI all 0.0.116) and ships `tenant-openshell/files/waterplant-mcp-profile.yaml`, a `token++_++exchange` profile that mints the MCP Gateway bearer per request. When first written (2026-11-20) the lab was on 0.0.92, whose profiles were static-credential only, and everything here was an upstream-docs reading. The SPIFFE *Broker API* section (1b) is still unreleased and still unused by us.
 
 Version map (from `sources/openshell-pr-1970.md`):
 
@@ -151,7 +151,9 @@ What each party proves:
 * *Sandbox* → it's the sandbox the intermediate was minted for (audience = its SPIFFE ID, and it signs with its own SVID).
 * *Agent* → nothing. It can't steal any of it.
 
-That's _exactly_ the shape Robert's design wants (`sub = operator`, `azp = ++<++agent++>++`), done natively by OpenShell instead of a hand-written broker sidecar. One difference: `azp` is the *sandbox's SPIFFE ID*, not a friendly `hermes-agent` client name, so the Authorino CEL check would match a SPIFFE prefix (note 06).
+That's _exactly_ the shape Robert's design wants (`sub = operator`, `azp = ++<++agent++>++`), done natively by OpenShell instead of a hand-written broker sidecar. One difference: `azp` is the *sandbox's SPIFFE ID*, not a friendly `hermes-agent` client name. This is forced, not chosen: `azp` names the Keycloak client that signed the *last* exchange, and OpenShell fixes the intermediate token's audience to the supervisor's SVID subject -- so the agent client has to be *named* by that SPIFFE ID. In our lab the predicate is therefore an exact match on `spiffe://agentops.lab/ns/<user>-agentops/sa/<user>-openshell-sandbox`, templated per tenant (note 06).
+
+*Two things in our build that differ from the sketch above.* Step 0 is not `--from-oidc-token`: our OpenShell gateway is registered with mTLS, not OIDC, so the bridge supervisor stamps the operator's token into the provider with `openshell provider update --credential operator_token=<token>` and re-stamps it every 15 minutes, because a broker-only credential cannot refresh itself and the realm's `accessTokenLifespan` is 1800s. And the intermediate token's `azp` is `delegation-broker`, the Keycloak client bound to the *gateway's* SPIFFE ID (`…/sa/<user>-openshell`).
 
 In the Helm chart (++>++= v0.0.113), `server.providerTokenGrants.spiffe.enabled` {plus} `workloadApiSocketPath` mount the `csi.spiffe.io` socket into *both* gateway and sandbox pods (env `OPENSHELL++_++GATEWAY++_++SPIFFE++_++WORKLOAD++_++API++_++SOCKET` / `OPENSHELL++_++PROVIDER++_++SPIFFE++_++WORKLOAD++_++API++_++SOCKET`). On chart 0.0.92 the same key renders a single config line and mounts nothing (Robert). Newer main moves the sandbox socket to `gatewayConfig.openshell.drivers.kubernetes.provider++_++spiffe++_++workload++_++api++_++socket++_++path`.
 
@@ -165,15 +167,20 @@ A security review on PR ++#++1970 (GATOR-e577e093-01) caught the raw user OIDC t
 . *Standard Token Exchange V2* enabled, and the exchange permitted for those clients (Robert: advertised on our realm, RHBK 26.4.18). Remember the audience rule: the requesting client must be the subject token's `azp` or be in its `aud`.
 
 [[today-in-our-repo--with-openshell-token-grants]]
-== Today in our repo → with OpenShell token grants
+== In our repo: before → built (spiffe-spire branch)
 
 [cols=",,",options="header",]
 |===
-| |Today (main) |With SPIFFE token grants
-|Token source |`mcp-token-refresh.py` inside the sandbox: `grant++_++type=password` as realm user `operator` (`tenant-platform/files/mcp-token-refresh.py:55-63`) |supervisor `token++_++grant`, no password
-|Credentials |`MCP++_++USERNAME` / `MCP++_++PASSWORD` env on the bridge (`tenant-openshell/templates/bridge.yaml:487-489`) |none. User token stays on the gateway, SVIDs are attested
-|Where the token lives |`$HERMES++_++HOME/mcp-tokens/gateway.json`, readable by the agent |supervisor cache, injected at egress. *Agent never sees it*
-|Client |shared public `mcp-gateway` |gateway/sandbox SPIFFE clients, exchange → `sub=user`, `azp=agent`
-|OpenShell |chart 0.0.92, CLI 0.1, static profiles only |++>++= v0.0.113 (v0.1.9 is latest), `providers++_++v2++_++enabled=true`, socket mount (broker config after the next release)
-|Agent path |sandboxed Hermie |*Path B*. Robert proposes proving *Path A* (`hermes-plain` {plus} csi.spiffe.io broker sidecar) first
+| |Before (main, 2026-11-20) |Built
+|Token source |`mcp-token-refresh.py` inside the sandbox: `grant++_++type=password` as realm user `operator` |supervisor `token++_++grant` (`grant++_++type: token++_++exchange`, `client++_++assertion++_++type: …:jwt-spiffe`) from `tenant-openshell/files/waterplant-mcp-profile.yaml`. The password grant still happens -- once, in the **bridge supervisor** outside the sandbox -- to produce the subject token the gateway stores
+|Credentials |`MCP++_++USERNAME` / `MCP++_++PASSWORD` env on the bridge |same env, but on the bridge only. The sandbox holds no Keycloak credential; the gateway holds the operator's token as the broker-only `operator++_++token`, re-stamped every 900s
+|Where the token lives |`$HERMES++_++HOME/mcp-tokens/gateway.json`, readable by the agent |the refresher writes the **placeholder** `${MCP++_++GATEWAY++_++TOKEN}` into that file; the supervisor swaps it for the real bearer at egress. *Agent never sees it*
+|Client |shared public `mcp-gateway` |two `federated-jwt` clients per realm: `delegation-broker` (gateway SVID, `fullScopeAllowed: true`) and the agent client named by the sandbox SVID (`fullScopeAllowed: false`, one default `tool-<name>` client scope per delegable tool). Final token: `sub=operator`, `azp=<sandbox SPIFFE ID>`
+|OpenShell |chart 0.0.92, CLI 0.1, static profiles only |chart **0.0.116**, gateway / supervisor / CLI 0.0.116. `provider++_++spiffe++_++workload++_++api++_++socket++_++path` mounts the socket into gateway and sandbox pods. SPIFFE Broker API not used
+|Agent path |sandboxed Hermie |*Path B is built* -- the sandboxed Hermie. `hermes-plain` (Path A) still exists as a second runtime but authenticates with the broker's client secret, so it gets `sub` and `azp=delegation-broker` with neither attestation nor narrowing
 |===
+
+=== Still open
+
+* *Per-tool tokens.* `token++_++grant` takes one fixed `scopes` list per profile and its `audience++_++overrides` select on host/port/path only, while every MCP tool call goes to the same `/mcp` path with the tool named in the JSON-RPC body. So the minted token carries the agent's whole delegable set ∩ the operator's roles, not the single tool in flight. A patch to OpenShell (`mcp++_++method` / `mcp++_++name` selectors on `audience++_++overrides`) is built and partly verified but paused; see the workshop repo's `docs/agent-identity/14-openshell-per-tool-patch.md`.
+* *Model key.* Unrelated to identity, but it bit during testing: `--provider maas` only delivers a credential on 0.0.116 when the provider is created from a profile that declares the endpoint (`waterplant-maas-profile.yaml`), not from the legacy `--type openai`.

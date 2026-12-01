@@ -98,7 +98,7 @@ class Doc:
 def a_big_picture():
     d = Doc()
     d.text(40, 10, "SPIRE big picture: one passport office, a consulate per node", 26)
-    d.frame(20, 60, 1180, 620, "Trust domain: spiffe://apps.cluster.example.com", "spire")
+    d.frame(20, 60, 1180, 620, "Trust domain: spiffe://agentops.lab", "spire")
     d.box(470, 110, 280, 110, "SPIRE Server", "spire", 22,
           sub="CA + signing keys\nregistration entries")
     d.box(820, 110, 330, 110, "Controller Manager", "spire", 18,
@@ -114,7 +114,7 @@ def a_big_picture():
                 C["spire"][0], dashed=True, lx=nx + 170, ly=250)
         d.box(nx + 40, 445, 240, 40, "Workload API socket (CSI)", "k8s", 14)
         d.arrow(nx + 160, 445, nx + 160, 422, color=C["k8s"][0])
-        d.box(nx + 20, 530, 130, 100, "pod A", "os", 16, sub="sa: hermes")
+        d.box(nx + 20, 530, 130, 100, "sandbox pod", "os", 16, sub="sa: user-x-\nopenshell-sandbox")
         d.box(nx + 170, 530, 130, 100, "pod B", "k8s", 16, sub="sa: other")
         d.arrow(nx + 85, 530, nx + 120, 487, color=C["os"][0])
         d.arrow(nx + 235, 530, nx + 200, 487, color=C["k8s"][0])
@@ -148,9 +148,9 @@ def b_attestation():
     steps += [
         (W, A, "5. FetchJWTSVID(aud=keycloak) on the socket", 440),
         (A, K, "6. who is PID 4242? (SO_PEERCRED)", 500),
-        (K, A, "7. pod hermes-plain, ns user1-hermes,\n    sa hermes-agent, image ...", 560),
+        (K, A, "7. pod default--hermie, ns user-x-agentops,\n    sa user-x-openshell-sandbox, image ...", 560),
         (A, A, "", 0),
-        (A, W, "9. JWT-SVID sub=spiffe://.../ns/user1-hermes/sa/hermes-agent", 720),
+        (A, W, "9. JWT-SVID sub=spiffe://agentops.lab/ns/user-x-agentops/sa/user-x-openshell-sandbox", 720),
     ]
     for a, b, lbl, y in steps:
         if a == b:
@@ -181,7 +181,7 @@ def c_ztwim():
     d.box(480, 210, 330, 120, "StatefulSet spire-server", "spire", 17,
           sub="container: spire-server\ncontainer: controller-manager\nPVC (sqlite3)")
     d.box(850, 210, 330, 120, "Deployment\nspire-spiffe-oidc-discovery-provider", "spire", 15,
-          sub="+ Route oidc-discovery.<apps>")
+          sub="+ Route spire-oidc.<apps>")
     d.box(480, 380, 330, 90, "DaemonSet spire-agent", "spire", 17, sub="1 per node")
     d.box(850, 380, 330, 90, "DaemonSet spire-spiffe-csi-driver", "spire", 15,
           sub="mounts the agent socket")
@@ -192,7 +192,7 @@ def c_ztwim():
     d.box(850, 520, 330, 140, "Must match!\nagent.socketPath = csi.agentSocketPath\ncsi.pluginName = oidc.csiDriverName\nserver.jwtIssuer = oidc.jwtIssuer", "note", 14)
     d.arrow(380, 590, 478, 260, "entries", C["spire"][0], dashed=True, lx=390, ly=430)
     d.box(1260, 200, 260, 140, "Your pod", "os", 18,
-          sub="volume: csi.spiffe.io\nSPIFFE_ENDPOINT_SOCKET=\nunix:///run/spire/sockets/\nspire-agent.sock")
+          sub="volume: csi.spiffe.io\n(OpenShell mounts it at\n/spiffe-workload-api/\nspire-agent.sock)")
     d.arrow(1182, 425, 1300, 342, "socket", C["os"][0], lx=1220, ly=400)
     d.box(1260, 420, 260, 120, "Keycloak / Vault /\nAuthorino / Entra", "kc", 16,
           sub="trust the issuer,\nfetch JWKS")
@@ -206,7 +206,7 @@ def d_jwt_card():
     d.box(40, 70, 1100, 60, "eyJhbGciOiJSUzI1NiIsImtpZCI6Ii4uLiJ9 . eyJzdWIiOiJzcGlmZmU6Ly8uLi4ifQ . c2lnbmF0dXJl",
           "plain", 15)
     d.box(40, 170, 300, 220, "HEADER\n\nalg: RS256\nkid: fKhJk0u...\ntyp: JWT", "gw", 17)
-    d.box(380, 170, 460, 220, "PAYLOAD\n\nsub: spiffe://apps.../ns/user1-hermes/sa/hermes-agent\naud: [keycloak realm URL]\nexp: iat + 5m\niat: 1795600000\niss: https://oidc-discovery.apps...", "spire", 15)
+    d.box(380, 170, 460, 220, "PAYLOAD\n\nsub: spiffe://agentops.lab/ns/user-x-agentops/\n     sa/user-x-openshell-sandbox\naud: [keycloak realm URL]\nexp: iat + 5m\niss: https://spire-oidc.<apps>", "spire", 15)
     d.box(880, 170, 260, 220, "SIGNATURE\n\nSPIRE Server\nJWT key\n(public half in JWKS)", "kc", 16)
     notes = [(40, "kid -> pick key\nin the JWKS"), (380, "sub = WHO (picked by SPIRE)\naud = FOR WHOM (picked by the caller)\nexp = 5 minutes, then useless"),
              (880, "verify with\n/.well-known -> jwks_uri")]
@@ -218,7 +218,7 @@ def d_jwt_card():
 
 def e_end_to_end():
     d = Doc()
-    d.text(40, 10, "OpenShell sandbox -> supervisor -> gateway -> Keycloak -> MCP Gateway (target, OpenShell >= v0.0.113)", 24)
+    d.text(40, 10, "OpenShell sandbox -> supervisor -> gateway -> Keycloak -> MCP Gateway (as built, OpenShell 0.0.116)", 24)
     d.frame(20, 70, 520, 560, "Sandbox pod (OpenShell)", "os")
     d.box(50, 120, 220, 110, "Agent (Hermie)", "os", 18, sub="sees only a\nplaceholder")
     d.box(300, 120, 210, 110, "Supervisor\n+ egress proxy", "os", 16, sub="swaps placeholder\nfor real token")
@@ -227,16 +227,16 @@ def e_end_to_end():
     d.box(50, 300, 220, 80, "SPIRE Agent\n(node)", "spire", 16)
     d.arrow(272, 340, 298, 340, both=True, color=C["spire"][0])
     d.box(50, 450, 460, 150, "Sandbox never holds: the JWT-SVID,\nthe Keycloak token, any secret.\nIt only sees an opaque placeholder\n(same trick as --provider maas in Module 2).", "note", 15)
-    d.box(640, 120, 260, 110, "OpenShell Gateway", "os", 18, sub="SPIFFE broker API\nhas its own SVID")
+    d.box(640, 120, 260, 110, "OpenShell Gateway", "os", 18, sub="holds the operator token\nhas its own SVID")
     d.arrow(512, 175, 638, 175, "2. SVID + grant request", C["os"][0], lx=520, ly=145)
     d.box(1020, 120, 300, 130, "Keycloak (realm)", "kc", 20,
           sub="token endpoint\nRFC 8693 token exchange\nclient auth = jwt-spiffe")
-    d.arrow(902, 160, 1018, 160, "3. token-exchange\nclient_assertion=SVID", C["kc"][0], lx=905, ly=110)
-    d.arrow(1018, 210, 902, 210, "4. access token\nsub=user azp=sandbox SPIFFE ID", C["kc"][0], lx=905, ly=215)
+    d.arrow(902, 160, 1018, 160, "3. two exchanges:\ngateway SVID, then sandbox SVID", C["kc"][0], lx=905, ly=110)
+    d.arrow(1018, 210, 902, 210, "4. final token\nsub=operator azp=sandbox SPIFFE ID", C["kc"][0], lx=905, ly=215)
     d.box(1020, 330, 300, 90, "SPIRE OIDC provider", "spire", 16, sub="JWKS")
     d.arrow(1170, 330, 1170, 252, "verify SVID\nsignature", C["spire"][0], lx=1178, ly=270)
     d.arrow(638, 215, 512, 215, "5. token (to supervisor only)", C["os"][0], lx=515, ly=222)
-    d.box(640, 470, 300, 130, "MCP Gateway", "gw", 20, sub="Authorino AuthPolicy\n1. JWT from realm\n2. tool:X in roles\n3. azp = agent (new CEL)")
+    d.box(640, 470, 300, 130, "MCP Gateway", "gw", 20, sub="Authorino AuthPolicy\n1. JWT from realm\n2. tool:X in roles (= operator ∩ agent)\n3. azp == sandbox SPIFFE ID\n4. inject x-waterplant-actor")
     d.arrow(512, 228, 700, 468, "6. tools/call + Bearer\n(injected at egress)", C["gw"][0], lx=620, ly=320)
     d.box(1020, 490, 300, 90, "MCP servers -> plant-api", "k8s", 16)
     d.arrow(942, 535, 1018, 535, "7. allowed", C["gw"][0], lx=945, ly=505)
@@ -270,8 +270,8 @@ def f_trust_map():
 
 def g_today_vs_target():
     d = Doc()
-    d.text(40, 10, "Our lab: today vs target (from repo + Robert's design note)", 26)
-    d.frame(20, 60, 640, 640, "TODAY (main branch)", "bad")
+    d.text(40, 10, "Our lab: before (main, 2026-11-20) vs built (spiffe-spire, 2026-12-01)", 26)
+    d.frame(20, 60, 640, 640, "BEFORE (main, 2026-11-20)", "bad")
     d.box(50, 110, 580, 90, "mcp-token-refresh.py (sidecar / in sandbox)", "bad", 16,
           sub="grant_type=password as realm user 'operator'\nMCP_USERNAME / MCP_PASSWORD env vars (bridge.yaml:487-489)")
     d.box(50, 240, 580, 80, "Keycloak public client 'mcp-gateway'", "kc", 16,
@@ -282,15 +282,15 @@ def g_today_vs_target():
     d.box(50, 600, 580, 70, "OpenShell chart 0.0.92 / CLI 0.1: static credentials only,\nno token_grant / jwt-spiffe", "bad", 14)
     for y1, y2 in [(200, 238), (320, 358), (430, 468)]:
         d.arrow(340, y1, 340, y2, color=C["bad"][0])
-    d.frame(700, 60, 780, 640, "TARGET", "os")
-    d.box(730, 110, 340, 90, "ZTWIM installed", "spire", 17, sub="v1.1.3, ClusterSPIFFEID per tenant\nOIDC provider publishes JWKS")
-    d.box(1110, 110, 340, 90, "Path A: hermes-plain", "os", 17, sub="broker sidecar + csi.spiffe.io\nworks without OpenShell upgrade")
-    d.box(730, 240, 720, 90, "Broker: password grant (operator) -> RFC 8693 exchange", "kc", 16,
-          sub="client auth = JWT-SVID (private_key_jwt / federated) or X509-SVID (tls_client_auth)\nresult: sub=operator, azp=hermes-agent")
+    d.frame(700, 60, 780, 640, "BUILT (spiffe-spire branch)", "os")
+    d.box(730, 110, 340, 90, "ZTWIM 1.1.3 via bootstrap-infra", "spire", 17, sub="trust domain agentops.lab\nRoute spire-oidc.<apps> publishes JWKS")
+    d.box(1110, 110, 340, 90, "OpenShell 0.0.116", "os", 17, sub="gateway + sandbox mount the\nWorkload API socket; no sidecar")
+    d.box(730, 240, 720, 90, "Bridge stamps operator token into the gateway -> two RFC 8693 exchanges", "kc", 15,
+          sub="client auth = JWT-SVID (federated-jwt): delegation-broker, then the agent client\nresult: sub=operator, azp=<sandbox SPIFFE ID>, roles = operator ∩ agent")
     d.box(730, 370, 720, 100, "AuthPolicy adds one CEL predicate (AND-ed in patternMatching)", "gw", 16,
-          sub="has(auth.identity.azp) && auth.identity.azp == 'hermes-agent'\noperator-only token -> 403, exchanged token + role -> allow")
-    d.box(730, 500, 720, 70, "jti -> Authorino log, plant-api audit, raised_by_verified, MLflow tags", "spire", 15)
-    d.box(730, 600, 720, 70, "Path B: sandbox via OpenShell token_grant (needs 0.0.92 -> >= v0.0.113 upgrade)", "bad", 15, dashed=True)
+          sub="auth.identity.azp == 'spiffe://agentops.lab/ns/<user>-agentops/sa/<user>-openshell-sandbox'\noperator-only token -> 403, exchanged token + role -> allow; injects x-waterplant-actor")
+    d.box(730, 500, 720, 70, "Provenance: gateway span (actor tags) -> collector + stitcher -> child span in MLflow; join key x-request-id", "spire", 14)
+    d.box(730, 600, 720, 70, "Still open: per-tool tokens (OpenShell selects credentials by host/port/path only; patch in progress)", "bad", 14, dashed=True)
     for y1, y2 in [(200, 238), (330, 368), (470, 498)]:
         d.arrow(1090, y1, 1090, y2, color=C["os"][0])
     return d

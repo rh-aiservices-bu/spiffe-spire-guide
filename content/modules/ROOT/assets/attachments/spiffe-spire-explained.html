@@ -224,10 +224,10 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
 
 <main>
 <header class="hero">
-  <div class="eyebrow">AgentOps in Action · notes for myself · 2026-11-20</div>
+  <div class="eyebrow">AgentOps in Action · notes for myself · concepts 2026-11-20, lab status re-checked 2026-12-01 (built on the spiffe-spire branch)</div>
   <h1>Who is this <em>workload</em>, and who is it acting for?</h1>
   <p class="lede prose">SPIFFE gives every pod a name it can prove without holding a secret. This guide goes from zero to how Hermie, sandboxed in OpenShell, could reach the MCP Gateway with a token that names both the operator and the agent.</p>
-  <div class="idline" aria-label="Example SPIFFE ID"><span class="s">spiffe://</span><span class="td">apps.cluster-xyz.example.com</span><span class="p">/ns/user1-hermes/sa/hermes-agent</span></div>
+  <div class="idline" aria-label="Example SPIFFE ID"><span class="s">spiffe://</span><span class="td">agentops.lab</span><span class="p">/ns/user-x-agentops/sa/user-x-openshell-sandbox</span></div>
   <div class="path">
     <a href="#spiffe"><b>1</b>SPIFFE &amp; SPIRE alone</a>
     <a href="#ztwim"><b>2</b>What ZTWIM runs</a>
@@ -306,7 +306,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <p>ZTWIM is a supported operator that runs SPIRE for you. You don't run Helm. You create a handful of custom resources, all named <code>cluster</code>, and the operator reconciles everything in <code>zero-trust-workload-identity-manager</code>. Package <code>openshift-zero-trust-workload-identity-manager</code>, channel <code>stable-v1</code>.</p>
   </div>
   <div class="status">
-    <div class="st today"><div class="h">Our cluster <span class="pill bad">not installed</span></div><p>v1.1.3 is in the <code>redhat-operators</code> catalog. <code>oc get crd | grep -i spire</code> returns nothing (Robert, verified 2026-11-19).</p></div>
+    <div class="st today"><div class="h">Our cluster <span class="pill">installed</span></div><p>v1.1.3 from the <code>redhat-operators</code> catalog, via <code>bootstrap-infra</code> (operator + five <code>cluster</code> CRs, trust domain <code>agentops.lab</code>, Route <code>spire-oidc.&lt;apps&gt;</code>). When first written: <code>oc get crd | grep -i spire</code> returned nothing (Robert, verified 2026-11-19).</p></div>
     <div class="st target"><div class="h">Known to work <span class="pill ok">tested upstream</span></div><p>OpenShell token exchange tested on ROSA 4.21 with ZTWIM v1.1.0 (PR #1970 review, with small <code>ClusterSPIFFEID</code> tweaks).</p></div>
   </div>
   <h3>The resources, in the order the docs require</h3>
@@ -341,7 +341,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
   </div>
   <div class="status">
     <div class="st target"><div class="h">Upstream <span class="pill ok">v0.0.113+</span></div><p><code>token_exchange</code> landed in PR #1970 (merged 2026-08-24). The shared-supervisor SPIRE Broker API (PR #4732) is merged but not released yet.</p></div>
-    <div class="st today"><div class="h">Our lab <span class="pill bad">chart 0.0.92</span></div><p><code>tenant-openshell/values.yaml:8,61</code>: chart 0.0.92 + <code>openshell-cli:0.1</code>. Provider profiles are static-credential only, with no <code>token_grant</code>.</p></div>
+    <div class="st today"><div class="h">Our lab <span class="pill">chart 0.0.116</span></div><p>Gateway, supervisor and CLI 0.0.116; <code>waterplant-mcp-profile.yaml</code> is a live <code>token_exchange</code> profile. When first written the lab was on chart 0.0.92 + <code>openshell-cli:0.1</code>, whose provider profiles were static-credential only, with no <code>token_grant</code>.</p></div>
   </div>
   <div class="ctl" role="group" aria-label="Grant type">
     <button id="g-tx" aria-pressed="true">token_exchange (user + agent)</button>
@@ -508,12 +508,12 @@ client_assertion=&lt;JWT-SVID, aud=https://&lt;kc&gt;/realms/waterplant-user1&gt
     <div class="prose"><h3>Option 1 · indirect (recommended)</h3><p>SPIFFE authenticates the agent <b>to Keycloak</b>. The exchanged token carries <code>sub=operator</code> and <code>azp=agent</code>. Authorino keeps trusting only the realm and adds <code>has(auth.identity.azp) &amp;&amp; auth.identity.azp == 'hermes-agent'</code>. With OpenShell, <code>azp</code> is the sandbox SPIFFE ID, so match a prefix instead.</p></div>
     <div class="prose"><h3>Option 2 · direct (fallback)</h3><p>The <code>mcp</code> listener validates a JWT-SVID from <code>customHeader: x-agent-svid</code> with <code>issuerUrl</code> = the SPIRE OIDC provider. The <code>mcps</code> listener keeps validating the operator token. That's two independent roots and no Keycloak change at all. The catch: the two facts are never bound into one artifact.</p></div>
   </div>
-  <div class="dummy"><span class="k">Attribution, not just authorization</span><p>The <code>jti</code> already in the token becomes the join key across the Authorino decision log, the plant-api audit row, <code>raised_by_verified</code> (kept beside the model-written <code>raised_by</code> on purpose) and the MLflow trace tags. Model the actor as an ordered list from day one, so moving to RFC 8693 <code>act</code> later is cheap.</p></div>
+  <div class="dummy"><span class="k">Attribution, not just authorization</span><p>Built differently from the plan: the join key is Envoy's <code>x-request-id</code>, not <code>jti</code> (the exchanged token is cached, so one <code>jti</code> spans many calls). Authorino injects <code>x-waterplant-actor</code>; the gateway span carries the actor as tags; a per-tenant collector and stitcher nest it as a child of the agent's own tool span in MLflow. plant-api and the MCP servers were deliberately left untouched.</p></div>
 </section>
 
 <!-- ============ 7 ============ -->
 <section id="lab">
-  <div class="eyebrow">Chapter 7 · from the repo (main, pulled 2026-11-20) and Robert's notes</div>
+  <div class="eyebrow">Chapter 7 · before (main, 2026-11-20) and built (spiffe-spire, 2026-12-01)</div>
   <h2>Our lab: today vs target</h2>
   <div class="cols2">
     <div class="status" style="grid-template-columns:minmax(0,1fr)">
@@ -524,7 +524,7 @@ client_assertion=&lt;JWT-SVID, aud=https://&lt;kc&gt;/realms/waterplant-user1&gt
     </div>
     <div class="status" style="grid-template-columns:minmax(0,1fr)">
       <div class="st target"><div class="h">Install ZTWIM</div><p>Pinned <code>startingCSV</code>, <code>installPlanApproval: Manual</code>, as the repo's <code>operators.yaml</code> does. A <code>ClusterSPIFFEID</code> per tenant.</p></div>
-      <div class="st target"><div class="h">Path A first: hermes-plain</div><p>Broker sidecar with a <code>csi.spiffe.io</code> volume. Password grant, then RFC 8693 exchange with SVID client auth. Needs no OpenShell upgrade.</p></div>
+      <div class="st target"><div class="h">Built: Path B, the sandbox</div><p>OpenShell 0.0.116 gateway and sandbox supervisor each mount the Workload API socket. The bridge stamps the operator token into the gateway; two RFC 8693 exchanges with SVID client auth (<code>delegation-broker</code>, then the agent client). No sidecar, no OpenShell upgrade.</p></div>
       <div class="st target"><div class="h">Enforce the intersection</div><p>One CEL predicate on <code>azp</code>, shadowed behind a per-tenant flag. Fail closed.</p></div>
       <div class="st check"><div class="h">Path B: the sandbox</div><p>Native <code>token_grant</code> needs OpenShell ≥ v0.0.113, Keycloak SPIFFE preview enabled, and the per-sandbox client question answered.</p></div>
     </div>
@@ -812,7 +812,7 @@ function cel(){
   const ex = tok === "ex", has = role === "y";
   $("#tk-op").setAttribute("aria-pressed", !ex); $("#tk-ex").setAttribute("aria-pressed", ex);
   $("#rl-y").setAttribute("aria-pressed", has); $("#rl-n").setAttribute("aria-pressed", !has);
-  const t = ex ? {iss:"…/realms/waterplant-user1", sub:"operator", azp:"hermes-agent", aud:["mcp-gateway"], resource_access:{"user1-hermes/control-mcp":{roles: has ? ["tool:stop_pump","…"] : ["tool:get_pump_status"]}}, jti:"7c1e…"}
+  const t = ex ? {iss:"…/realms/waterplant-user1", sub:"operator", azp:"spiffe://agentops.lab/ns/user-x-agentops/sa/user-x-openshell-sandbox", aud:["http://mcp-gateway-…:8080/mcp"], resource_access:{"user1-hermes/control-mcp":{roles: has ? ["tool:stop_pump","…"] : ["tool:get_pump_status"]}}, jti:"7c1e…"}
                : {iss:"…/realms/waterplant-user1", azp:"mcp-gateway", resource_access:{"user1-hermes/control-mcp":{roles: has ? ["tool:stop_pump","…"] : ["tool:get_pump_status"]}}, jti:"7c1e…"};
   $("#tokview").textContent = JSON.stringify(t, null, 2);
   const p1 = has, p2 = ex;

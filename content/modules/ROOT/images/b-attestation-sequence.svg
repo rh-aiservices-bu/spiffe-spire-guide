@@ -32,9 +32,9 @@
 <path d="M480.0 500.0 L780.0 500.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
 <text x="490.0" y="491.3" font-size="14" fill="#1e1e1e" text-anchor="start"><tspan x="490.0" dy="0.0">6. who is PID 4242? (SO_PEERCRED)</tspan></text>
 <path d="M780.0 560.0 L480.0 560.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
-<text x="490.0" y="551.3" font-size="14" fill="#1e1e1e" text-anchor="start"><tspan x="490.0" dy="0.0">7. pod hermes-plain, ns user1-hermes,</tspan><tspan x="490.0" dy="17.5">    sa hermes-agent, image ...</tspan></text>
+<text x="490.0" y="551.3" font-size="14" fill="#1e1e1e" text-anchor="start"><tspan x="490.0" dy="0.0">7. pod default--hermie, ns user-x-agentops,</tspan><tspan x="490.0" dy="17.5">    sa user-x-openshell-sandbox, image ...</tspan></text>
 <path d="M480.0 720.0 L180.0 720.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
-<text x="190.0" y="711.3" font-size="14" fill="#1e1e1e" text-anchor="start"><tspan x="190.0" dy="0.0">9. JWT-SVID sub=spiffe://.../ns/user1-hermes/sa/hermes-agent</tspan></text>
+<text x="190.0" y="711.3" font-size="14" fill="#1e1e1e" text-anchor="start"><tspan x="190.0" dy="0.0">9. JWT-SVID sub=spiffe://agentops.lab/ns/user-x-agentops/sa/user-x-openshell-sandbox</tspan></text>
 <rect x="390" y="610" width="380" height="70" rx="10" fill="#d0ebff" stroke="#1971c2" stroke-width="2"/>
 <text x="580.0" y="640.8" font-size="14" fill="#1971c2" text-anchor="middle"><tspan x="580.0" dy="0.0">8. match selectors against</tspan><tspan x="580.0" dy="17.5">registration entries (ClusterSPIFFEID)</tspan></text>
 <rect x="60" y="800" width="600" height="110" rx="10" fill="#fff9db" stroke="#5c5f66" stroke-width="2"/>

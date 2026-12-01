@@ -27,11 +27,11 @@ A *JWT-SVID* is a normal JWT (header.payload.signature), signed by the SPIRE Ser
 }
 // PAYLOAD
 {
-  "sub": "spiffe://apps.cluster-xyz.example.com/ns/user1-hermes/sa/hermes-agent",  // WHO (the SPIFFE ID)
-  "aud": ["https://keycloak.example.com/realms/waterplant-user1"],                 // FOR WHOM (set by the caller)
+  "sub": "spiffe://agentops.lab/ns/user-x-agentops/sa/user-x-openshell-sandbox", // WHO (the SPIFFE ID)
+  "aud": ["https://sso.<apps-domain>/realms/waterplant-user-x"],                 // FOR WHOM (set by the caller)
   "exp": 1795600300,         // iat + defaultJWTValidity (5m in ZTWIM)
   "iat": 1795600000,
-  "iss": "https://oidc-discovery.apps.cluster-xyz.example.com"  // = SpireServer.jwtIssuer (if set)
+  "iss": "https://spire-oidc.<apps-domain>"                       // = SpireServer.jwtIssuer (if set)
 }
 // SIGNATURE  — signed with the SPIRE Server's JWT key; public half in the JWKS
 ----
@@ -60,7 +60,7 @@ A *JWT-SVID* is a normal JWT (header.payload.signature), signed by the SPIRE Ser
 . Verify the signature with the key whose `kid` matches.
 . `exp` in the future (small clock skew).
 . `aud` contains *my* identifier. This is the critical one: it stops a token minted for service A from being replayed against B.
-. `sub` is a SPIFFE ID I trust (exact match or a prefix like `spiffe://++<++td++>++/ns/user1-hermes/++*++`).
+. `sub` is a SPIFFE ID I trust (exact match or a prefix like `spiffe://++<++td++>++/ns/user-x-agentops/++*++`).
 
 == JWT-SVID vs the token Hermie uses today
 
@@ -69,7 +69,7 @@ From Robert's design note, decoded live from `/app/.hermes/mcp-tokens/gateway.js
 [cols=",,",options="header",]
 |===
 | |Today's Keycloak token |A JWT-SVID
-|Issuer |Keycloak realm `waterplant-++<++user++>++` |SPIRE (`oidc-discovery.++<++apps++>++`)
+|Issuer |Keycloak realm `waterplant-++<++user++>++` |SPIRE (`spire-oidc.++<++apps++>++`)
 |`sub` |*absent* |SPIFFE ID of the pod
 |`aud` |*absent* |requested audience
 |`azp` |`mcp-gateway` (shared public client) |not present
@@ -85,6 +85,20 @@ They answer *different questions*:
 
 That's why you don't send the JWT-SVID to the MCP Gateway directly. You use it to *authenticate the agent to Keycloak* (instead of a client secret) and get back a Keycloak token that carries both the user (`sub`) and the agent (`azp`). That's note 05.
 
+.What the real ones look like in our lab (spiffe-spire branch, 2026-12-01)
+[cols=",",options="header",]
+|===
+|Claim |Value
+|SVID `sub` (sandbox) |`spiffe://agentops.lab/ns/<user>-agentops/sa/<user>-openshell-sandbox`
+|SVID `sub` (OpenShell gateway) |`spiffe://agentops.lab/ns/<user>-agentops/sa/<user>-openshell`
+|SVID `aud` |the realm issuer URL (`https://sso.<apps-domain>/realms/waterplant-<user>`), fixed by OpenShell for `jwt-spiffe`
+|SVID `iss` |`https://spire-oidc.<apps-domain>` (= `SpireServer.jwtIssuer`)
+|Exchanged token `sub` / `preferred++_++username` |the operator's uuid / `operator`
+|Exchanged token `azp` |the sandbox SPIFFE ID above -- it is the agent client's id
+|Exchanged token `aud` |the MCP Gateway URL, from an audience mapper on the agent client
+|Exchanged token `resource++_++access` |operator's `tool:*` roles ∩ the agent's `tool-*` scopes
+|===
+
 [[x509-svid-for-contrast]]
 == X.509-SVID for contrast
 
@@ -92,7 +106,7 @@ Same SPIFFE ID, but in the URI SAN of a certificate:
 
 ....
 Subject: O=SPIRE, C=US
-X509v3 Subject Alternative Name: URI:spiffe://apps.cluster-xyz.example.com/ns/user1-hermes/sa/hermes-agent
+X509v3 Subject Alternative Name: URI:spiffe://agentops.lab/ns/user-x-agentops/sa/user-x-openshell-sandbox
 Validity: 1h (defaultX509Validity)
 ....
 
@@ -100,7 +114,9 @@ Better than JWT for proof-of-possession (it's mTLS, so a stolen cert without the
 
 == The gotcha with Keycloak `private++_++key++_++jwt`
 
-RFC 7523 / OIDC client assertions want `iss == sub == client++_++id`. A JWT-SVID has `sub = spiffe://...` and `iss = https://oidc-discovery...`. They don't match. Two ways out:
+RFC 7523 / OIDC client assertions want `iss == sub == client++_++id`. A JWT-SVID has `sub = spiffe://...` and `iss = https://spire-oidc...`. They don't match. Two ways out:
 
 * Name the Keycloak client with the SPIFFE ID string and hope Keycloak tolerates `iss` (Robert's trick, unverified).
 * Use Keycloak's newer *federated client authentication / SPIFFE* support (issue 41907), which knows how to validate a JWT-SVID against a SPIFFE bundle. Details in note 05.
+
+*We took the second route*, and it works on RHBK 26.4.18 with `spiffe` and `client-auth-federated` enabled. The clients are still *named* by their SPIFFE IDs (`jwt.credential.sub` = client id), which is what 26.4 needs and, for the agent client, what the `azp` predicate relies on anyway.
