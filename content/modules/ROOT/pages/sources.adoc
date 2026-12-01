@@ -3,7 +3,23 @@
 
 Everything below was downloaded or extracted on 2026-11-20 and lives in the repo under `sources/` as markdown. It is reference material, not instructions.
 
-[cols=",,,,,",options="header",]
+== Key findings and open questions
+
+=== Key findings
+
+* *Keycloak already has SPIFFE client authentication.* A `spiffe` identity provider plus the `federated-jwt` client authenticator, preview since 26.4 and still preview in 26.8.2. RHBK 26.4.18 has the code, but the feature is off and the Keycloak is a shared RHDP instance.
+* *On 26.4 the client id probably has to equal the SPIFFE ID.* From 26.5 a separate "Federated subject" field removes that need.
+* *OpenShell `token_exchange` shipped in v0.0.113.* The final token has `sub` = the user and `azp` = the sandbox SPIFFE ID. The lab runs chart 0.0.92, which has no token grants.
+* *The SPIRE Broker API for shared supervisors is not released yet* (OpenShell PR #4732, merged after v0.1.9).
+* *The MCP Gateway needs one extra CEL predicate*, because Authorino authentication rules are OR, not AND. Both facts (user and agent) have to live in one token.
+
+=== Open questions
+
+. ZTWIM sets `iss` to the OIDC discovery URL. Keycloak requires `iss` to match the identity provider, or to be missing when `sub` is a `spiffe://` URI. Test it.
+. Keycloak wants one unique SPIFFE ID per client, but OpenShell sandbox IDs end in a UUID per sandbox. How do you register clients for sandboxes that come and go?
+
+== Source inventory
+
 |===
 |++#++ |Source |URL |File |Status |Takeaway
 |1 |Zero Trust Workload Identity Manager (product page) |https://www.redhat.com/en/technologies/cloud-computing/openshift/zero-trust-workload-identity-manager |link:{repo-url}/blob/main/sources/ztwim-product-page.md[ztwim-product-page.md^] |ok (marketing only) |Red Hat operator on SPIFFE/SPIRE, included in OCP / OPP. Node {plus} workload attestation, federation, Controller Manager. Integrates with Vault, Istio, Sigstore
