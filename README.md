@@ -2,9 +2,9 @@
 
 Learning notes on workload identity for AI agents on OpenShift: SPIFFE and SPIRE, Zero Trust Workload Identity Manager, OpenShell token grants, Keycloak and the MCP Gateway.
 
-**Site:** https://rcarrata.github.io/spiffe-spire-guide/
+**Site:** https://rh-aiservices-bu.github.io/spiffe-spire-guide/
 
-**Interactive version:** https://rcarrata.github.io/spiffe-spire-guide/modules/main/_attachments/spiffe-spire-explained.html
+**Interactive version:** https://rh-aiservices-bu.github.io/spiffe-spire-guide/modules/main/_attachments/spiffe-spire-explained.html
 
 ## Chapters
 

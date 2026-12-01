@@ -1,7 +1,7 @@
 ---
 site:
   title: SPIFFE / SPIRE Workload Identity Guide
-  url: https://rcarrata.github.io/spiffe-spire-guide
+  url: https://rh-aiservices-bu.github.io/spiffe-spire-guide
   start_page: modules::index.adoc
 
 content:
