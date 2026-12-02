@@ -3,7 +3,7 @@
 
 [NOTE]
 ====
-Sources: link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1, 10.2.5), spiffe.io concepts.
+Sources: link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1, 10.2.5), spiffe.io concepts, Agentic AI customer deck (Identity: who asked, and which agent acted).
 
 link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
 ====
@@ -98,6 +98,45 @@ The workload sends *nothing* to prove itself. No token, no password. The agent f
 * *No secret to steal*: an agent hijacked by prompt injection can't exfiltrate a long-lived key, because there isn't one. A JWT-SVID lives for 5 minutes and is bound to one audience.
 * *Identity = where it runs*: "this is Hermie, in `user1-hermes`, under SA `hermes-agent`", proven by the platform, not claimed by the agent.
 * *Same idea Module 2 already teaches*: with `--provider maas` OpenShell keeps the model key out of the sandbox. SPIFFE does the same for _identity_.
+
+== Why not just a plain JWT?
+
+A plain JWT does not answer the question "which software is this?". It answers "who holds this token?", and for a workload the honest answer is: whatever process, library or `npm postinstall` script got to it first. The claims inside are only as trustworthy as the bootstrap that put the key somewhere readable.
+
+[cols=",,",options="header"]
+|===
+| |Plain JWT {plus} static client secret |SPIFFE (X.509- or JWT-SVID)
+
+|Who is the workload |The client id, a string in config |A SPIFFE ID bound to the pod, namespace and ServiceAccount by attestation
+|How it authenticates |Possession of a long-lived secret (client secret, API key, signed JWT whose private key sits on disk) |Something the workload *is*: the platform proves it, no secret is held
+|What happens when it leaks |Whoever copies the secret *is* the workload, from anywhere, until rotation |A stolen JWT-SVID expires in minutes and is scoped to one audience; an X.509-SVID copy is useless without the private key
+|Can you tell two agents apart |No: share one client id and every call looks the same |Yes: each sandbox gets its own SPIFFE ID
+|Audit |`grant_type=password` as a shared user, no agent in the question |Every call names the person *and* the agent behind it
+|===
+
+That is the "shared API keys, no audit trail, no way to trace which agent made which call" failure mode. It is the normal state of agent deployments today: API keys in env vars readable by the agent and its subprocesses (one real incident: a coding assistant pushed its OpenAI key to GitHub and the account was compromised), keys on a disk the agent can read, a container that is one boundary for every process inside it, so nobody can tell which program made a call.
+
+=== Why agents specifically need an identity
+
+[cols=",",options="header"]
+|===
+|Question |Answered by
+
+|People: who can use it?
+|Single sign-on with Keycloak. Groups decide who uses which workspace; leave the group, lose the workspace.
+
+|Agent: which agent is this?
+|Every sandbox gets its own SPIFFE ID, issued by ZTWIM, bound to the pod, can't be copied. The agent process never holds it.
+
+|On behalf of: who is it acting for?
+|Keycloak issues a short-lived token that names both the user and the sandbox. No user credential in the sandbox; API keys are injected at the boundary.
+
+|What you get
+|Nothing to steal (no credential lives in the sandbox, so a hijacked agent has none to leak), least privilege (the agent can do only what its user may do, and only for minutes), clear accountability (every call names the person and the agent behind it).
+
+|The premise
+|Start from the assumption that the agent *will* be compromised, not might. The question is whether your stack limits the impact when it does. A pod needs an identity that survives that assumption: short-lived, platform-proven, and useless once copied.
+|===
 
 == Glossary in 30 seconds
 

@@ -244,7 +244,6 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
   <h2>SPIFFE and SPIRE, for dummies</h2>
   <div class="prose">
     <p>Today a pod proves who it is with a <b>secret</b>: a password, an API key, a client secret. Secrets get copied, leaked into git, and replayed from a laptop. Whoever holds the secret <i>is</i> the workload.</p>
-    <p>SPIFFE replaces <b>what you know</b> with <b>what you are</b>, proven by the platform you run on. <b>SPIFFE</b> is the spec (ID format, document formats, Workload API). <b>SPIRE</b> is the software that implements it. <b>ZTWIM</b> is Red Hat's operator that runs SPIRE on OpenShift.</p>
   </div>
   <div class="dummy"><span class="k">Think of it as</span><p>A passport office. You never fill a form with your own name. The consulate <i>looks at you</i> and prints the passport. You can't ask for somebody else's.</p></div>
   <div class="analogy">
@@ -296,6 +295,18 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
   <h3>Attestation, step by step</h3>
   <div class="prose"><p>The workload sends <b>nothing</b> to prove itself. The agent asks the kernel who is on the socket and asks the kubelet what that pod is. Step through it:</p></div>
   <div class="stepper" id="att"></div>
+
+  <h3>Why not just a plain JWT?</h3>
+  <div class="prose"><p>A plain JWT answers "who holds this token?", and for a workload the honest answer is: whatever process, library or <code>npm postinstall</code> script got to it first. The claims are only as trustworthy as the bootstrap that put the key somewhere readable.</p></div>
+  <div class="tw"><table>
+    <tr><th></th><th>Plain JWT + static secret</th><th>SPIFFE (SVID)</th></tr>
+    <tr><td>Who is the workload</td><td>The client id, a string in config</td><td>A SPIFFE ID bound to pod, ns and SA by attestation</td></tr>
+    <tr><td>How it authenticates</td><td>Possession of a long-lived secret</td><td>Something the workload <i>is</i>: the platform proves it</td></tr>
+    <tr><td>When it leaks</td><td>Whoever copies the secret <i>is</i> the workload, until rotation</td><td>JWT-SVID expires in minutes, one audience; X.509 copy useless without the key</td></tr>
+    <tr><td>Tell two agents apart</td><td>No: shared client id, every call looks the same</td><td>Yes: each sandbox gets its own SPIFFE ID</td></tr>
+    <tr><td>Audit</td><td><code>grant_type=password</code> as a shared user, no agent in the question</td><td>Every call names the person <i>and</i> the agent</td></tr>
+  </table></div>
+  <div class="dummy"><span class="k">Why agents specifically</span><p>Assume the agent <i>will</i> be compromised, not might. People: who can use it? SSO with Keycloak, groups decide the workspace. Agent: which agent is this? Every sandbox gets its own SPIFFE ID, issued by ZTWIM, bound to the pod, can't be copied. On behalf of: a short-lived token names both the user and the sandbox, no credential inside. Nothing to steal, least privilege for minutes, clear accountability for every call.</p></div>
 </section>
 
 <!-- ============ 2 ============ -->

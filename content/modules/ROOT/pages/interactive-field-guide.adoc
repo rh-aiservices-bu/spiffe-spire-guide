@@ -1,0 +1,11 @@
+= Interactive Field Guide
+:navtitle: Interactive Field Guide
+:page-layout: field-guide
+:page-iframe-src: _attachments/spiffe-spire-explained.html
+
+Attestation step-through | OpenShell token exchange step-through | clickable JWT-SVID | MCP Gateway allow/403 toggle. Same content as the chapters, condensed and visual. Start there for the picture, then come back here for the details.
+
+[NOTE]
+====
+link:{attachmentsdir}/spiffe-spire-explained.html[Open full screen in a new tab^].
+====
