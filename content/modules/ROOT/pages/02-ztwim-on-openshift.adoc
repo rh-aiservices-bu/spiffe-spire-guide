@@ -16,7 +16,7 @@ image::c-ztwim-crds.svg[ZTWIM resources and what they run,link=self]
 A Red Hat supported *operator that runs SPIRE for you* on OpenShift. You don't install SPIRE with Helm, you create a handful of CRs (all named `cluster`), and the operator deploys and reconciles everything in the `zero-trust-workload-identity-manager` namespace.
 
 * Package: `openshift-zero-trust-workload-identity-manager`, channel `stable-v1`
-* In our lab cluster catalog: *v1.1.3, available, NOT installed* (Robert, verified 2026-11-19)
+* In our lab: *v1.1.3, installed by `bootstrap-infra`* (`operators.ztwim` in `values.yaml`, `installPlanApproval: Manual` with the pinned CSV approved by the lab's approver Job; the five CRs below come from `templates/spire.yaml`). It was "available, NOT installed" when this was first written (2026-11-19).
 * The 4.19 docs cover releases 0.1.0 → 1.0.4
 
 == The CRDs and what each one does
@@ -26,7 +26,7 @@ Create them *in this order* (docs 10.5):
 [cols=",,,",options="header",]
 |===
 |++#++ |CR (`name: cluster`) |Deploys |What it's for
-|1 |`ZeroTrustWorkloadIdentityManager` |nothing by itself |Sets `trustDomain` (immutable, use the apps domain), `clusterName`, `bundleConfigMap` (default `spire-bundle`)
+|1 |`ZeroTrustWorkloadIdentityManager` |nothing by itself |Sets `trustDomain` (immutable), `clusterName`, `bundleConfigMap` (default `spire-bundle`). The docs' examples use the apps domain; *our lab deliberately uses the fixed `agentops.lab`* -- clusters here are rebuilt constantly, and a trust domain that changed with them would invalidate every `ClusterSPIFFEID`, every Keycloak client id and every policy predicate each time
 |2 |`SpireServer` |StatefulSet `spire-server` (2 containers: server {plus} *SPIRE Controller Manager*) {plus} PVC |The CA, signs SVIDs, stores registration entries. Sets `jwtIssuer`, `caValidity: 24h`, `defaultX509Validity: 1h`, `defaultJWTValidity: 5m`, `jwtKeyType`
 |3 |`SpireAgent` |DaemonSet `spire-agent` |One per node. `nodeAttestor.k8sPSATEnabled`, `workloadAttestors.k8sEnabled`, socket dir `/run/spire/agent-sockets`
 |4 |`SpiffeCSIDriver` |DaemonSet `spire-spiffe-csi-driver` |Mounts the agent socket into pods via an inline `csi.spiffe.io` volume. `agentSocketPath` must equal the agent's `socketPath`
@@ -101,24 +101,25 @@ Upstream SPIRE Controller Manager CRD (the operator installs it):
 apiVersion: spire.spiffe.io/v1alpha1
 kind: ClusterSPIFFEID
 metadata:
-  name: hermes-agent
+  name: user-x-openshell          # one per tenant, from bootstrap-tenant
 spec:
   spiffeIDTemplate: "spiffe://{{ .TrustDomain }}/ns/{{ .PodMeta.Namespace }}/sa/{{ .PodSpec.ServiceAccountName }}"
-  podSelector:
-    matchLabels: { app: hermes-plain }
   namespaceSelector:
     matchExpressions:
-      - { key: kubernetes.io/metadata.name, operator: In, values: [user1-hermes] }
+      - { key: kubernetes.io/metadata.name, operator: In, values: [user-x-agentops] }
+  # Both the OpenShell gateway (sa user-x-openshell) and its sandboxes
+  # (sa user-x-openshell-sandbox) match, and each gets the ID of ITS OWN
+  # ServiceAccount -- which is why there are two Keycloak clients (note 05).
 ----
 
-Only pods matching both selectors can get that ID. A different pod in the same namespace can't claim it.
+Only pods matching the selectors can get an ID, and the ID is computed from the pod's own namespace and ServiceAccount. A different pod in the same namespace gets a different ID; it can't claim the sandbox's.
 
 == Consuming it from a pod
 
 [source,yaml]
 ----
 spec:
-  serviceAccountName: hermes-agent
+  serviceAccountName: user-x-openshell-sandbox
   containers:
   - name: app
     env:
@@ -136,7 +137,7 @@ Then in the app (Python `spiffe` lib, straight from the docs):
 ----
 from spiffe import JwtSource
 with JwtSource() as source:
-    jwt_svid = source.fetch_svid(audience={"https://keycloak.example.com/realms/waterplant-user1"})
+    jwt_svid = source.fetch_svid(audience={"https://sso.<apps-domain>/realms/waterplant-user-x"})
     print(jwt_svid.token)
 ----
 
@@ -167,12 +168,14 @@ The docs show the same pattern twice, and it's exactly the pattern Keycloak woul
 * For us: only relevant if hub and tenant clusters had separate SPIRE. Not needed for the lab.
 
 [[today-in-our-repo--with-ztwim]]
-== Today in our repo → with ZTWIM
+== In our repo: before → built (spiffe-spire branch)
 
 [cols=",",options="header",]
 |===
-|Today |With ZTWIM
-|No SPIRE CRDs (`oc get crd {vbar} grep -iE 'spire{vbar}spiffe'` → nothing) |Operator from `redhat-operators`, added to `bootstrap-infra/templates/operators.yaml` with `installPlanApproval: Manual` {plus} pinned `startingCSV` (repo convention)
-|Agent identity = `operator` username {plus} password from `.Values.keycloak.agentUser/agentPassword` (`tenant-platform/templates/agent-hermes-plain.yaml:377-379`) |`ClusterSPIFFEID` per tenant, `csi.spiffe.io` volume on the token broker sidecar, no password
-|Nothing publishes workload keys |`SpireOIDCDiscoveryProvider` Route = the JWKS Keycloak / Authorino would trust
+|Before (main, 2026-11-20) |Built
+|No SPIRE CRDs (`oc get crd {vbar} grep -iE 'spire{vbar}spiffe'` → nothing) |`operators.ztwim` in `bootstrap-infra/values.yaml` (`redhat-operators`, `stable-v1`, pinned CSV v1.1.3, `installPlanApproval: Manual`, approved by the lab's approver Job) {plus} `templates/spire.yaml` with the five `cluster` CRs. Trust domain `agentops.lab`, OIDC Route `spire-oidc.<apps-domain>` (the derived `spire-spiffe-oidc-discovery-provider-<ns>.<domain>` name was a 73-character DNS label and the Route was rejected)
+|Agent identity = `operator` username {plus} password from `.Values.keycloak.agentUser/agentPassword` |The OpenShell **gateway** and every **sandbox** pod mount the Workload API socket (`drivers.kubernetes.provider_spiffe_workload_api_socket_path = /spiffe-workload-api/spire-agent.sock`) and get SVIDs for their own ServiceAccounts: `…/sa/<user>-openshell` and `…/sa/<user>-openshell-sandbox`. No token-broker sidecar: OpenShell's supervisor is the broker (chapter 3). The `ClusterSPIFFEID` is per tenant, in `bootstrap-tenant`
+|Nothing publishes workload keys |`SpireOIDCDiscoveryProvider` Route `spire-oidc.<apps-domain>`; Keycloak's `spiffe` identity provider points its `bundleEndpoint` at `…/keys`
 |===
+
+One GitOps detail worth knowing: the five CRs and the operator Subscription live in the *same* Argo CD Application. Argo CD dry-runs the whole app and refuses to sync anything when a kind is unknown, so the CRs carry `argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true`. Without it a clean cluster stalls with "one or more synchronization tasks are not valid" and the operator namespace is never created.

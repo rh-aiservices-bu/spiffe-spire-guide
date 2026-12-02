@@ -5,18 +5,23 @@ Everything below was downloaded or extracted on 2026-11-20 and lives in the repo
 
 == Key findings and open questions
 
-=== Key findings
+=== Key findings (2026-11-20, with what happened since in italics)
 
-* *Keycloak already has SPIFFE client authentication.* A `spiffe` identity provider plus the `federated-jwt` client authenticator, preview since 26.4 and still preview in 26.8.2. RHBK 26.4.18 has the code, but the feature is off and the Keycloak is a shared RHDP instance.
-* *On 26.4 the client id probably has to equal the SPIFFE ID.* From 26.5 a separate "Federated subject" field removes that need.
-* *OpenShell `token_exchange` shipped in v0.0.113.* The final token has `sub` = the user and `azp` = the sandbox SPIFFE ID. The lab runs chart 0.0.92, which has no token grants.
-* *The SPIRE Broker API for shared supervisors is not released yet* (OpenShell PR #4732, merged after v0.1.9).
-* *The MCP Gateway needs one extra CEL predicate*, because Authorino authentication rules are OR, not AND. Both facts (user and agent) have to live in one token.
+* *Keycloak already has SPIFFE client authentication.* A `spiffe` identity provider plus the `federated-jwt` client authenticator, preview since 26.4 and still preview in 26.8.2. RHBK 26.4.18 has the code, but the feature is off and the Keycloak is a shared RHDP instance. _Since: the shared instance's CR now carries `features.enabled: [spiffe, client-auth-federated]`, set from `bootstrap-infra`. It works on 26.4.18._
+* *On 26.4 the client id has to equal the SPIFFE ID.* From 26.5 a separate "Federated subject" field removes that need. _Confirmed; both our federated clients are named by their SPIFFE IDs._
+* *OpenShell `token_exchange` shipped in v0.0.113.* The final token has `sub` = the user and `azp` = the sandbox SPIFFE ID. _Since: the lab is on 0.0.116 and the two-stage exchange runs for every tool call._
+* *The SPIRE Broker API for shared supervisors is not released yet* (OpenShell PR #4732, merged after v0.1.9). _Unchanged, and not needed: our supervisors are dedicated._
+* *The MCP Gateway needs one extra CEL predicate*, because Authorino authentication rules are OR, not AND. Both facts (user and agent) have to live in one token. _Built. The real intersection of permissions happens one hop earlier, at mint time, through `fullScopeAllowed: false` on the agent client._
 
-=== Open questions
+=== Open questions, and how they closed
 
-. ZTWIM sets `iss` to the OIDC discovery URL. Keycloak requires `iss` to match the identity provider, or to be missing when `sub` is a `spiffe://` URI. Test it.
-. Keycloak wants one unique SPIFFE ID per client, but OpenShell sandbox IDs end in a UUID per sandbox. How do you register clients for sandboxes that come and go?
+. ZTWIM sets `iss` to the OIDC discovery URL. Keycloak requires `iss` to match the identity provider, or to be missing when `sub` is a `spiffe://` URI. _Tested: SVIDs with `iss = https://spire-oidc.<apps>` are accepted by an IdP keyed on `spiffe://agentops.lab`. On 26.4 the trust domain goes in the IdP's `issuer` config key._
+. Keycloak wants one unique SPIFFE ID per client, but OpenShell sandbox IDs end in a UUID per sandbox. _Did not apply: with a dedicated supervisor the SVID is issued to the pod's ServiceAccount, which is stable per tenant, so one agent client per tenant suffices._
+
+=== Still open (2026-12-01)
+
+. *Per-tool tokens.* `token_grant` carries one `scopes` list per profile and selects `audience_overrides` on host/port/path, so the minted token holds the agent's whole delegable set ∩ the operator's roles rather than the one tool in flight. An OpenShell patch adding `mcp_method`/`mcp_name` selectors is built and partly verified (workshop repo, `docs/agent-identity/14-openshell-per-tool-patch.md`), paused.
+. *Realm deltas on existing tenants.* `KeycloakRealmImport` applies once (`--override=false`), so realms created before the branch need the identity provider, clients and flow applied through the admin REST API (`apply-realm-identity.sh`, now also run as a Job by `tenant-platform`).
 
 == Source inventory
 
@@ -33,7 +38,7 @@ Everything below was downloaded or extracted on 2026-11-20 and lives in the repo
 |9 |OCP 4.19 docs: ZTWIM about SPIRE |https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/security_and_compliance/zero-trust-workload-identity-manager#zero-trust-manager-about-spire_zero-trust-manager-overview |link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[ocp419-ztwim-chapter10.md^] |ok (from local PDF ch. 10) |Components, workflow 11 steps, CRs in order, `k8sPSAT`, CSI socket, TTLs (X509 1h, JWT 5m)
 |10 |OCP 4.19 docs: ZTWIM OIDC |https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/security_and_compliance/zero-trust-workload-identity-manager#zero-trust-manager-oidc-config_zero-trust-manager-configuration |link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[ocp419-ztwim-chapter10.md^] (10.7) |ok (from local PDF) |Entra ID {plus} Vault examples: relying party trusts SPIRE OIDC issuer, `bound++_++claims.sub = spiffe://...`, aud bound. Same pattern as Keycloak
 |11 |Kuadrant OpenTelemetry |https://docs.kuadrant.io/1.4.x/kuadrant-operator/examples/otel/#architecture |link:{repo-url}/blob/main/sources/kuadrant-otel.md[kuadrant-otel.md^] |ok |Operator logs/metrics via OTLP (`OTEL++_++EXPORTER++_++OTLP++_++ENDPOINT`), collector → Loki/Tempo/Prometheus. No SPIFFE content
-|12 |Robert's agent identity design (spiffe-spire branch) |https://github.com/rhpds/agentops-in-action-workshop/blob/spiffe-spire/docs/agent-identity/design-note.md |`robert-design-note/++*++.md` (11 files) |ok (from local `git show origin/spiffe-spire`) |Token has no sub/aud, azp=mcp-gateway. Broker {plus} RFC 8693 exchange, CEL `azp` intersection, jti provenance, ZTWIM 1.1.3 not installed, OpenShell 0.0.92 can't do token++_++grant, Path A hermes-plain first
+|12 |Robert's agent identity design (spiffe-spire branch) |https://github.com/rhpds/agentops-in-action-workshop/blob/spiffe-spire/docs/agent-identity/design-note.md |`robert-design-note/++*++.md` (11 files) |ok (from local `git show origin/spiffe-spire`) |Design as of 2026-11-20 (then: no sub/aud, azp=mcp-gateway, ZTWIM not installed, OpenShell 0.0.92). Refreshed 2026-12-01 with the as-built docs 11-14: two-stage exchange, `azp` = sandbox SPIFFE ID, provenance joined on `x-request-id`, per-tool patch paused
 |13 |Local PDF |`../OpenShift++_++Container++_++Platform-4.19-Security++_++and++_++compliance-en-US.pdf` |link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[ocp419-ztwim-chapter10.md^] |ok |Chapter 10 only, extracted with pdftotext, headers stripped
 |14 |Workshop repo (main) |`../agentops-in-action-workshop` |- (cited in notes by file:line) |pulled 2026-11-20, fast-forward |`mcp-gateway-policy.yaml`, `mcp-token-refresh.py`, `bridge.yaml`, `tenant-openshell/values.yaml`, module 2 & 3 adoc
 |15 |RHBK 26.4 / 26.6 release notes: SPIFFE client auth |https://docs.redhat.com/en/documentation/red_hat_build_of_keycloak/26.4/html/release_notes/techpreview |link:{repo-url}/blob/main/sources/rhbk-264-266-spiffe.md[rhbk-264-266-spiffe.md^] |ok |RHBK 26.4: "Federated client authentication and SPIFFE trust relationship provider", SPIFFE JWT SVIDs, Technology Preview. RHBK 26.6: supported for OIDC IdPs {plus} K8s SAs only, SPIFFE stays preview, `--feature-spiffe=enabled` flag

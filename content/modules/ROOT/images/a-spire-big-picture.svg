@@ -3,7 +3,7 @@
 <rect x="0" y="-10" width="1500" height="710" fill="#ffffff"/>
 <text x="40.0" y="34.7" font-size="26" fill="#1e1e1e" text-anchor="start"><tspan x="40.0" dy="0.0">SPIRE big picture: one passport office, a consulate per node</tspan></text>
 <rect x="20" y="60" width="1180" height="620" rx="10" fill="none" stroke="#1971c2" stroke-width="1" stroke-dasharray="8 6"/>
-<text x="32.0" y="85.1" font-size="18" fill="#1971c2" text-anchor="start"><tspan x="32.0" dy="0.0">Trust domain: spiffe://apps.cluster.example.com</tspan></text>
+<text x="32.0" y="85.1" font-size="18" fill="#1971c2" text-anchor="start"><tspan x="32.0" dy="0.0">Trust domain: spiffe://agentops.lab</tspan></text>
 <rect x="470" y="110" width="280" height="110" rx="10" fill="#d0ebff" stroke="#1971c2" stroke-width="2"/>
 <text x="610.0" y="153.9" font-size="22" fill="#1971c2" text-anchor="middle"><tspan x="610.0" dy="0.0">SPIRE Server</tspan></text>
 <text x="610.0" y="176.8" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="610.0" dy="0.0">CA + signing keys</tspan><tspan x="610.0" dy="16.2">registration entries</tspan></text>
@@ -27,8 +27,8 @@
 <text x="220.0" y="469.6" font-size="14" fill="#495057" text-anchor="middle"><tspan x="220.0" dy="0.0">Workload API socket (CSI)</tspan></text>
 <path d="M220.0 445.0 L220.0 422.0" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#ah)"/>
 <rect x="80" y="530" width="130" height="100" rx="10" fill="#d3f9d8" stroke="#2f9e44" stroke-width="2"/>
-<text x="145.0" y="575.1" font-size="16" fill="#2f9e44" text-anchor="middle"><tspan x="145.0" dy="0.0">pod A</tspan></text>
-<text x="145.0" y="596.2" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="145.0" dy="0.0">sa: hermes</tspan></text>
+<text x="145.0" y="567.0" font-size="16" fill="#2f9e44" text-anchor="middle"><tspan x="145.0" dy="0.0">sandbox pod</tspan></text>
+<text x="145.0" y="588.1" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="145.0" dy="0.0">sa: user-x-</tspan><tspan x="145.0" dy="16.2">openshell-sandbox</tspan></text>
 <rect x="230" y="530" width="130" height="100" rx="10" fill="#f1f3f5" stroke="#495057" stroke-width="2"/>
 <text x="295.0" y="575.1" font-size="16" fill="#495057" text-anchor="middle"><tspan x="295.0" dy="0.0">pod B</tspan></text>
 <text x="295.0" y="596.2" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="295.0" dy="0.0">sa: other</tspan></text>
@@ -44,8 +44,8 @@
 <text x="610.0" y="469.6" font-size="14" fill="#495057" text-anchor="middle"><tspan x="610.0" dy="0.0">Workload API socket (CSI)</tspan></text>
 <path d="M610.0 445.0 L610.0 422.0" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#ah)"/>
 <rect x="470" y="530" width="130" height="100" rx="10" fill="#d3f9d8" stroke="#2f9e44" stroke-width="2"/>
-<text x="535.0" y="575.1" font-size="16" fill="#2f9e44" text-anchor="middle"><tspan x="535.0" dy="0.0">pod A</tspan></text>
-<text x="535.0" y="596.2" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="535.0" dy="0.0">sa: hermes</tspan></text>
+<text x="535.0" y="567.0" font-size="16" fill="#2f9e44" text-anchor="middle"><tspan x="535.0" dy="0.0">sandbox pod</tspan></text>
+<text x="535.0" y="588.1" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="535.0" dy="0.0">sa: user-x-</tspan><tspan x="535.0" dy="16.2">openshell-sandbox</tspan></text>
 <rect x="620" y="530" width="130" height="100" rx="10" fill="#f1f3f5" stroke="#495057" stroke-width="2"/>
 <text x="685.0" y="575.1" font-size="16" fill="#495057" text-anchor="middle"><tspan x="685.0" dy="0.0">pod B</tspan></text>
 <text x="685.0" y="596.2" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="685.0" dy="0.0">sa: other</tspan></text>
@@ -61,8 +61,8 @@
 <text x="1000.0" y="469.6" font-size="14" fill="#495057" text-anchor="middle"><tspan x="1000.0" dy="0.0">Workload API socket (CSI)</tspan></text>
 <path d="M1000.0 445.0 L1000.0 422.0" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#ah)"/>
 <rect x="860" y="530" width="130" height="100" rx="10" fill="#d3f9d8" stroke="#2f9e44" stroke-width="2"/>
-<text x="925.0" y="575.1" font-size="16" fill="#2f9e44" text-anchor="middle"><tspan x="925.0" dy="0.0">pod A</tspan></text>
-<text x="925.0" y="596.2" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="925.0" dy="0.0">sa: hermes</tspan></text>
+<text x="925.0" y="567.0" font-size="16" fill="#2f9e44" text-anchor="middle"><tspan x="925.0" dy="0.0">sandbox pod</tspan></text>
+<text x="925.0" y="588.1" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="925.0" dy="0.0">sa: user-x-</tspan><tspan x="925.0" dy="16.2">openshell-sandbox</tspan></text>
 <rect x="1010" y="530" width="130" height="100" rx="10" fill="#f1f3f5" stroke="#495057" stroke-width="2"/>
 <text x="1075.0" y="575.1" font-size="16" fill="#495057" text-anchor="middle"><tspan x="1075.0" dy="0.0">pod B</tspan></text>
 <text x="1075.0" y="596.2" font-size="13" fill="#5c5f66" text-anchor="middle"><tspan x="1075.0" dy="0.0">sa: other</tspan></text>

@@ -84,12 +84,18 @@ ____
 * *Confirmed in the Red Hat build:* RHBK 26.4 release notes list "Federated client authentication and SPIFFE trust relationship provider" as a *Technology Preview* feature - clients "authenticate with SPIFFE JWT SVIDs". So 26.4.18 has the code, verified by Red Hat's own docs, not just by upstream mapping. In the RHBK 26.6 stream federated client auth is supported for OIDC IdPs and Kubernetes service accounts, but SPIFFE is not named as supported there either.
 
 * 26.4 *has* the preview code. But it needs the `spiffe` *and* `client-auth-federated` preview features enabled at server start (single-feature flag only from 26.5).
-* Since 26.4 is before 26.5, the client id likely *must equal* the SPIFFE ID. That's exactly Robert's "set `clientId` to the SPIFFE ID string" trick, and now we know why it's needed.
-* *Blocker:* the Keycloak is RHDP-provisioned and shared by every realm on the cluster (Robert). Turning on a preview feature is a server restart nobody in the lab owns. Options:
+* Since 26.4 is before 26.5, the client id *must equal* the SPIFFE ID. That's exactly Robert's "set `clientId` to the SPIFFE ID string" trick, and now we know why it's needed. *Confirmed in practice:* both federated clients in our realms are named by their SPIFFE IDs.
+* *The "blocker" was resolved by patching the CR.* The RHDP-provisioned Keycloak CR now carries `spec.features.enabled: [spiffe, client-auth-federated]`. It was a hand patch on the first cluster (`oc patch keycloak keycloak -n keycloak`); it is now a Job in `bootstrap-infra` (`templates/keycloak-features.yaml`) so a fresh cluster gets it from git. Yes, it restarts the shared Keycloak once at bootstrap -- acceptable for a lab, and the Job is a no-op when the features are already on. The alternatives that were on the table, for the record:
 [arabic]
 . Ask RHDP for the flag (or for an RHBK 26.6{plus} / 26.8 stream when it exists).
 . Run a small lab-owned Keycloak for the spike.
 . Use the non-Keycloak fallbacks (note 06): Authorino validating the JWT-SVID directly.
+
+=== Three things that cost a session each
+
+* *The trust domain goes in the IdP's `issuer` key on 26.4, not `trustDomain`.* `SpiffeIdentityProviderConfig.getTrustDomain()` reads `ISSUER`; anything else is rejected 400 "Invalid trust domain name", and the value must match `^spiffe://[a-z0-9.\-_]*$`.
+* *The `federated-jwt` execution only lands in the built-in `clients` flow for realms created while the feature is on.* The admin API refuses to add an execution to a built-in flow afterwards ("It is illegal to add execution to a built in flow"). A realm imported before the flag was set needs `tenant-platform/files/apply-realm-identity.sh`, which copies the flow, adds the execution to the copy and rebinds it. Both paths end up equivalent.
+* *The `iss` worry below did not materialise.* ZTWIM's JWT-SVIDs carry `iss = https://spire-oidc.<apps-domain>` and Keycloak accepted them against an IdP keyed by the `spiffe://agentops.lab` trust domain.
 
 == The alternatives people used before native support
 
@@ -116,21 +122,24 @@ ____
              └─(6) Bearer injected at egress ─▶ MCP Gateway ─▶ MCP servers
 ....
 
-Keycloak clients you'd need:
+Keycloak clients, as built (two per realm, both `federated-jwt`):
 
-* one for the *OpenShell gateway* SPIFFE ID (allowed to exchange user tokens, audience = sandbox IDs),
-* one per *sandbox* SPIFFE ID, or a pattern (unclear: Keycloak wants one unique SPIFFE ID per client, and sandbox IDs are per UUID). *Open question* for dynamic sandboxes,
-* token-exchange permissions between them (Standard Token Exchange V2, advertised on our realm).
+* `delegation-broker`, bound to the *OpenShell gateway's* SPIFFE ID `…/sa/<user>-openshell`. `fullScopeAllowed: true`. It exchanges the stored operator token for the intermediate token whose audience is the sandbox's SPIFFE ID.
+* the *agent* client, whose id *is* the sandbox's SPIFFE ID `…/sa/<user>-openshell-sandbox`. `fullScopeAllowed: false`, with one default `tool-<name>` client scope per tool the agent may be delegated, and an audience mapper for the MCP Gateway. Because its id is the `azp` of the final token, this is the value the AuthPolicy asserts.
+* The "sandbox IDs are per UUID" worry did not apply: with a dedicated supervisor the SVID is issued to the pod's *ServiceAccount*, which is stable per tenant, so one client per tenant is enough.
+* Standard Token Exchange V2 is what both hops use.
 
 [[today-in-our-repo--target]]
-== Today in our repo → target
+== In our repo: before → built (spiffe-spire branch)
 
 [cols=",,",options="header",]
 |===
-| |Today |Target
-|Keycloak client used by the agent |public `mcp-gateway` (`.Values.keycloak.agentClientId`) |`federated-jwt` client per SPIFFE ID
-|Agent credential |realm user `operator` {plus} password in env |none. JWT-SVID from the Workload API
-|Token claims |`azp=mcp-gateway`, no `sub`, no `aud` |`sub=operator` (user), `azp=++<++agent or sandbox SPIFFE ID++>++`, `aud=mcp-gateway`
-|Prerequisite |- |subject {plus} audience mappers (Robert phase 1), so the exchange is allowed at all
-|Keycloak features |RHBK 26.4.18, SPIFFE off, shared RHDP instance |`spiffe` {plus} `client-auth-federated` enabled, or a lab-owned Keycloak
+| |Before (main, 2026-11-20) |Built
+|Keycloak client used by the agent |public `mcp-gateway` (`.Values.keycloak.agentClientId`) |`federated-jwt` client named by the sandbox SPIFFE ID; `delegation-broker` for the gateway
+|Agent credential |realm user `operator` {plus} password in env |none in the sandbox. JWT-SVIDs from the Workload API, for the gateway and the sandbox. The operator's token is held by the OpenShell gateway, re-stamped by the bridge
+|Token claims |`azp=mcp-gateway`, no `sub`, no `aud` |`sub=operator`, `preferred++_++username=operator`, `azp=<sandbox SPIFFE ID>`, `aud=<MCP Gateway URL>`, `resource++_++access` = operator roles ∩ agent scopes
+|Prerequisite |- |subject {plus} audience mappers; `spiffe` IdP (`issuer: spiffe://agentops.lab`, `bundleEndpoint: https://spire-oidc.<apps>/keys`); the `clients-federated` flow with a `federated-jwt` execution
+|Keycloak features |RHBK 26.4.18, SPIFFE off, shared RHDP instance |same instance, `features.enabled: [spiffe, client-auth-federated]`, set by `bootstrap-infra`
 |===
+
+*Still open:* realm changes do not reach realms that already exist. The import Job runs `kc.sh import --override=false`, so on an upgraded cluster the identity provider, the two clients and the flow have to be applied through the admin REST API (`apply-realm-identity.sh`), and in the chart for future clusters. On a fresh cluster there is also a race to be aware of: a realm created *before* the features Job has patched Keycloak lands without the `federated-jwt` execution and needs the script too.

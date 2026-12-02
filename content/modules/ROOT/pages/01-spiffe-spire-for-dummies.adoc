@@ -25,11 +25,11 @@ SPIFFE/SPIRE replaces "what you *know*" (a secret) with "what you *are*" (proven
 [cols=",,",options="header",]
 |===
 |Real world |SPIFFE / SPIRE |On OpenShift
-|The country |*Trust domain* |e.g. `apps.cluster-xyz.example.com`
+|The country |*Trust domain* |in our lab `agentops.lab` (a fixed name, on purpose -- not the cluster's apps domain, which changes with every rebuild)
 |Passport office (central, signs passports) |*SPIRE Server* |`spire-server-0` StatefulSet
 |Consulate in every city |*SPIRE Agent* (one per node) |`spire-agent` DaemonSet
-|The counter where you queue |*Workload API* (a Unix socket) |`/run/spire/sockets/spire-agent.sock`, mounted by the CSI driver
-|Your passport number / name |*SPIFFE ID* |`spiffe://++<++trust-domain++>++/ns/++<++namespace++>++/sa/++<++serviceaccount++>++`
+|The counter where you queue |*Workload API* (a Unix socket) |mounted by the CSI driver; OpenShell mounts it at `/spiffe-workload-api/spire-agent.sock`
+|Your passport number / name |*SPIFFE ID* |`spiffe://++<++trust-domain++>++/ns/++<++namespace++>++/sa/++<++serviceaccount++>++`, e.g. `spiffe://agentops.lab/ns/user-x-agentops/sa/user-x-openshell-sandbox`
 |The physical passport |*SVID* (SPIFFE Verifiable Identity Document) |X.509 cert or JWT
 |The list of passport office stamps border guards trust |*Trust bundle* |ConfigMap `spire-bundle` / JWKS endpoint
 |The rules "who gets which passport" |*Registration entries* |`ClusterSPIFFEID` CRs
@@ -47,8 +47,8 @@ The key bit: *you never fill in a form with your name*. The consulate _looks at 
 == The SPIFFE ID
 
 ....
-spiffe://apps.cluster-xyz.example.com/ns/user1-hermes/sa/hermes-agent
-         └──────── trust domain ────────┘└──────── workload path ──────┘
+spiffe://agentops.lab/ns/user-x-agentops/sa/user-x-openshell-sandbox
+         └ trust domain ┘└──────────── workload path ────────────────┘
 ....
 
 It's just a URI. It's _not_ a secret. Knowing it gives you nothing. Being able to _prove_ it is the whole point.
@@ -96,8 +96,8 @@ The workload sends *nothing* to prove itself. No token, no password. The agent f
 == Why it matters for agents (AgentOps)
 
 * *No secret to steal*: an agent hijacked by prompt injection can't exfiltrate a long-lived key, because there isn't one. A JWT-SVID lives for 5 minutes and is bound to one audience.
-* *Identity = where it runs*: "this is Hermie, in `user1-hermes`, under SA `hermes-agent`", proven by the platform, not claimed by the agent.
-* *Same idea Module 2 already teaches*: with `--provider maas` OpenShell keeps the model key out of the sandbox. SPIFFE does the same for _identity_.
+* *Identity = where it runs*: "this is Hermie's sandbox, in `user-x-agentops`, under SA `user-x-openshell-sandbox`", proven by the platform, not claimed by the agent.
+* *Same idea Module 2 already teaches*: with `--provider maas` OpenShell keeps the model key out of the sandbox. SPIFFE does the same for _identity_ -- and in the built lab the two are literally the same mechanism: the MCP Gateway bearer is a second provider credential, minted from the sandbox's SVID and swapped in at egress.
 
 == Why not just a plain JWT?
 

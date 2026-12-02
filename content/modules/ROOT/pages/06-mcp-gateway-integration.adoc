@@ -8,8 +8,8 @@ Sources: workshop repo `automation/gitops/tenant-policy/templates/mcp-gateway-po
 link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
 ====
 
-.Our lab today vs target
-image::g-our-lab-today-vs-target.svg[Our lab today vs target,link=self]
+.Our lab: before vs built
+image::g-our-lab-today-vs-target.svg[Our lab: before vs built,link=self]
 
 == Short answer: does the MCP Gateway "integrate with SPIFFE"?
 
@@ -38,7 +38,7 @@ Agent ──Bearer──▶ [listener mcp]  ──broker──▶ [listener mcps
 
 == Option 1 (indirect): add the agent to the question
 
-After the exchange (note 05) the token has `sub=operator` and `azp=++<++agent++>++`. Add *one predicate* in the existing `patternMatching` block. Patterns in one block are AND-ed:
+After the exchange (note 05) the token has `sub=operator` and `azp=++<++agent++>++`. Add *one predicate* in the existing `patternMatching` block. Patterns in one block are AND-ed. This is what `tenant-policy/templates/mcp-gateway-policy.yaml` now does (the `azp` value is templated per tenant):
 
 [source,yaml]
 ----
@@ -48,11 +48,14 @@ authorization:
       patterns:
         - predicate: |
             ('tool:' + request.headers['x-mcp-toolname']) in (...existing...)
-        # NEW: the token must have been issued to the agent
-        - predicate: has(auth.identity.azp) && auth.identity.azp == 'hermes-agent'
-        # or, with OpenShell token_exchange where azp is the sandbox SPIFFE ID:
-        # - predicate: auth.identity.azp.startsWith('spiffe://apps.cluster-xyz.example.com/openshell/sandbox/')
+        # the token must have been issued to the attested agent, which is the
+        # Keycloak client NAMED by the sandbox's SPIFFE ID
+        - predicate: has(auth.identity.azp) && auth.identity.azp == 'spiffe://agentops.lab/ns/<user>-agentops/sa/<user>-openshell-sandbox'
 ----
+
+An exact match, not a prefix: with a dedicated supervisor the SVID is per ServiceAccount, so there is one stable value per tenant. There is deliberately *no* fallback to a secret-path `azp` -- that would make a downgrade invisible.
+
+*Where the intersection really lives.* The predicate above does not compare the agent's permissions with the operator's; the token carries one role list. Keycloak already computed operator roles ∩ agent scopes at mint time (`fullScopeAllowed: false` on the agent client), so the existing `tool:` predicate enforces the intersection for free, and a token outside it *cannot be issued at all*. Authorino adds the one thing Keycloak cannot: that the caller is the attested agent. Note that `resource_access` is read from the token, which was computed at *mint* time -- and OpenShell caches the exchanged token for `cache_ttl_seconds` (300 s in our profile). Measured on 2026-12-01: a role revoked in the console kept working until the cache expired (then 403). The lab's bridge therefore re-stamps the provider on a role change, which bumps the provider revision in the cache key and forces a fresh mint on the next call.
 
 [cols=",,",options="header",]
 |===
@@ -78,7 +81,7 @@ rules:
   authentication:
     spire-svid:
       jwt:
-        issuerUrl: https://oidc-discovery.apps.cluster-xyz.example.com   # SpireOIDCDiscoveryProvider
+        issuerUrl: https://spire-oidc.<apps-domain>   # SpireOIDCDiscoveryProvider
       credentials:
         customHeader:
           name: x-agent-svid
@@ -86,7 +89,7 @@ rules:
     agent-is-hermes:
       patternMatching:
         patterns:
-          - predicate: auth.identity.sub == 'spiffe://apps.cluster-xyz.example.com/ns/user1-hermes/sa/hermes-agent'
+          - predicate: auth.identity.sub == 'spiffe://agentops.lab/ns/<user>-agentops/sa/<user>-openshell-sandbox'
           - predicate: "'mcp-gateway' in auth.identity.aud"
 # mcps listener: unchanged, validates the operator's Keycloak token
 ----
@@ -102,23 +105,29 @@ rules:
 Christian Posta's post covers the *MCP authorization spec* angle. MCP clients are OAuth clients, and dynamic client registration with secrets is awkward for agents. His answer: the MCP client authenticates to Keycloak with its *JWT-SVID* (custom `client-spiffe-jwt` SPI, now native `federated-jwt`), and the resulting token has `azp` / `client++_++id` = the SPIFFE ID. The MCP server or gateway then authorizes on that. Same as Option 1, without per-agent secrets or DCR.
 
 [[provenance-one-jti-to-join-everything-robert-fig-5]]
-== Provenance: one `jti` to join everything (Robert Fig. 5)
+== Provenance: the gateway's verified actor, in the agent's own trace
 
-Authorization at the gateway doesn't give you *attribution*. Plan:
+Authorization at the gateway doesn't give you *attribution*. What was planned (Robert Fig. 5) and what was built differ in two important ways, both learned the hard way:
 
-* Authorino success response injects identity headers (subject, agent chain, `jti`) towards the MCP servers → `plant-api` audit row, `raised++_++by++_++verified` on work orders (kept _beside_ the model-filled `raised++_++by`, on purpose, as the teaching artifact).
-* The same `jti` goes in the Authorino decision log and MLflow trace tags (`waterplant.actor / source / jti`).
-* Model the actor as an *ordered list* from day one, so moving to RFC 8693 `act` claims later (Keycloak 26.8{plus} delegation, preview) is cheap.
-* Kuadrant can export its own telemetry over OTLP (`OTEL++_++EXPORTER++_++OTLP++_++ENDPOINT`, see `sources/kuadrant-otel.md`). That covers operator logs/metrics, not request traces with identity. The `jti` correlation still has to be added in the policy/headers.
+* *The join key is `x-request-id`, not `jti`.* OpenShell caches the exchanged token for its lifetime, so one `jti` covers many tool calls -- it identifies the *token*, not the *call*. Envoy's per-request id does.
+* *The MCP servers and `plant-api` were left alone.* `raised++_++by++_++verified` was dropped: the identity story should not require touching every MCP server, most of which the lab may not own. Everything happens at the gateway and in telemetry.
+
+As built (all in `tenant-policy` and `tenant-platform`, zero application code):
+
+* Authorino's success response injects `x-waterplant-actor` -- a chain-shaped value `[{subject: operator}, {agent: <sandbox SPIFFE ID>}]` -- towards the MCP servers, and the same CEL is where a future RFC 8693 `act` claim would be read instead.
+* An `EnvoyFilter` on the MCP Gateway adds a `WATERPLANT-ACTOR` access-log line and an OTLP tracing provider with `custom++_++tags` (tool, server, method, actor), so every gateway span already carries the verified actor. This *is* request tracing with identity, which the Kuadrant OTel example alone does not give you.
+* A per-tenant OpenTelemetry Collector filters to `tools/call` spans and a small "stitcher" sidecar re-emits each one as a **child of the agent's own `tool.*` span** in MLflow, matched on time window and tool name. Result: one trace per turn, the gateway's "verified: get_reservoir_level" nested under the agent's tool call, and no loose traces.
+* The actor is modelled as an *ordered list* from day one, so moving to RFC 8693 `act` claims later (Keycloak 26.8{plus} delegation, preview) is a one-expression change.
 
 [[today-in-our-repo--with-spiffe]]
-== Today in our repo → with SPIFFE
+== In our repo: before → built (spiffe-spire branch)
 
 [cols=",,",options="header",]
 |===
-| |Today |With SPIFFE
-|`mcp-auth-policy` (line 55) |jwt from realm |same (Option 1), or {plus} SPIRE issuer via `customHeader` (Option 2)
-|`mcp-authz-policy` CEL (line 104) |tool role only |tool role *AND* `azp` is the agent
-|Rollout |`mcp-gateway-rollout` PostSync Job restarts gateway {plus} agent |same, plus a per-tenant flag (`mcpGateway.enforced` pattern) to keep enforcement shadowed until the broker is proven
-|Failure mode |Hermes reports a 403 as "network issue or service outage" |same risk, bigger: any broker/Keycloak hiccup means "agent has no tools". Fail closed, keep the flag
+| |Before (main, 2026-11-20) |Built
+|`mcp-auth-policy` (listener `mcp`) |jwt from realm |same -- Option 1. Option 2 (SPIRE issuer via `customHeader`) was not needed
+|`mcp-authz-policy` CEL (listener `mcps`) |tool role only |tool role *AND* `azp == <sandbox SPIFFE ID>`; jwt validation switched on by the presence of `x-mcp-toolname`, and the check applies only when `x-mcp-method == tools/call` (handshake traffic stays anonymous)
+|Provenance |none |`x-waterplant-actor` header from Authorino; gateway spans with actor tags; collector {plus} stitcher nest the verified actor under the agent's tool span in MLflow
+|Rollout |`mcp-gateway-rollout` PostSync Job restarts gateway {plus} agent |same, plus `policy.agentIdentityEnforced` to keep enforcement off until the chain is proven on a tenant
+|Failure mode |Hermes reports a 403 as "network issue or service outage" |Hermes now surfaces "I don't have sufficient permissions" on the JSON-RPC 403 -- which is the module-3 teaching moment. Any Keycloak / SPIRE hiccup still means "agent has no tools": fail closed, keep the flag
 |===

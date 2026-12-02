@@ -12,7 +12,21 @@ _Attestation step-through | OpenShell token exchange step-through | clickable JW
 Same content as these pages, condensed and visual. Start there for the picture, then come back here for the details.
 ====
 
-IMPORTANT: Not official documentation. Upstream features change fast (OpenShell, Keycloak SPIFFE support). Versions and status are as of 2026-11-20, see xref:sources.adoc[Sources].
+IMPORTANT: Not official documentation. Upstream features change fast (OpenShell, Keycloak SPIFFE support). Concepts were written 2026-11-20; the "in our lab" status was re-checked against the built `spiffe-spire` branch on 2026-12-01, see xref:sources.adoc[Sources].
+
+[NOTE]
+.Status, 2026-12-01: the target is built
+====
+When these notes were first written, everything "with SPIFFE" was a design. It has since been built on the workshop's `spiffe-spire` branch and verified on a live tenant. In short:
+
+* ZTWIM v1.1.3 and a SPIRE trust domain `spiffe://agentops.lab` are installed by `bootstrap-infra` (operator + five `cluster` CRs). The OIDC discovery Route is `spire-oidc.<apps-domain>`.
+* OpenShell is 0.0.116 (gateway, supervisor and CLI). The sandbox's supervisor and the OpenShell gateway each mount the Workload API socket and hold their own JWT-SVID.
+* Keycloak (RHBK 26.4.18, the shared RHDP instance) runs with `features.enabled: [spiffe, client-auth-federated]`. Each realm has a `spiffe` identity provider and two `federated-jwt` clients: `delegation-broker` (the gateway's SPIFFE ID) and the agent client, whose id *is* the sandbox's SPIFFE ID.
+* The two-stage `token_exchange` runs for every tool call. The final token has `sub` = operator, `azp` = `spiffe://agentops.lab/ns/<user>-agentops/sa/<user>-openshell-sandbox`, and `resource_access` = the operator's roles ∩ the agent's delegable scopes (`fullScopeAllowed: false`).
+* Authorino checks `tool:<name>` in `resource_access` *and* `azp` == that SPIFFE ID, then injects `x-waterplant-actor`. Provenance reaches MLflow as a child span of the agent's own tool span, joined on `x-request-id` -- *not* `jti` (the exchanged token is cached, so one `jti` covers many calls).
+
+Each chapter's "today in our repo" table was rewritten to say what is **built** and what is still **open**.
+====
 
 == Chapters
 
