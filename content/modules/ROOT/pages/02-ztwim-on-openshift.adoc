@@ -1,12 +1,7 @@
 = Zero Trust Workload Identity Manager (ZTWIM) on OpenShift
 :navtitle: 2. ZTWIM on OpenShift
 
-[NOTE]
-====
-Sources: link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1-10.8), link:{repo-url}/blob/main/sources/ztwim-product-page.md[sources/ztwim-product-page.md^], link:{repo-url}/blob/main/sources/robert-design-note/05-spiffe-and-ztwim.md[sources/robert-design-note/05-spiffe-and-ztwim.md^].
-
-link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
-====
+The supported operator that runs SPIRE on {ocp-short}. Which custom resources you write, what each one deploys, and the three values that must line up. Then how a pod consumes an SVID, and how the OIDC bridge lets a plain verifier check one without knowing anything about SPIFFE.
 
 .ZTWIM resources and what they run
 image::c-ztwim-crds.svg[ZTWIM resources and what they run,link=self]
@@ -202,3 +197,9 @@ The docs show the same pattern twice, and it's exactly the pattern Keycloak woul
 |Agent identity = `operator` username {plus} password from `.Values.keycloak.agentUser/agentPassword` (`tenant-platform/templates/agent-hermes-plain.yaml:377-379`) |`ClusterSPIFFEID` per tenant, `csi.spiffe.io` volume on the token broker sidecar, no password
 |Nothing publishes workload keys |`SpireOIDCDiscoveryProvider` Route = the JWKS Keycloak / Authorino would trust
 |===
+
+== Sources
+
+link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1-10.8), link:{repo-url}/blob/main/sources/ztwim-product-page.md[sources/ztwim-product-page.md^], link:{repo-url}/blob/main/sources/robert-design-note/05-spiffe-and-ztwim.md[sources/robert-design-note/05-spiffe-and-ztwim.md^].
+
+link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]

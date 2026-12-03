@@ -1,12 +1,7 @@
 = MCP Gateway (Kuadrant / Authorino) and SPIFFE
 :navtitle: 6. MCP Gateway
 
-[NOTE]
-====
-Sources: workshop repo `automation/gitops/tenant-policy/templates/mcp-gateway-policy.yaml` (main, pulled 2026-11-20), link:{repo-url}/blob/main/sources/robert-design-note/design-note.md[sources/robert-design-note/design-note.md^] (Fig. 4, 5), `05-spiffe-and-ztwim.md` (fallbacks), link:{repo-url}/blob/main/sources/posta-mcp-oauth-spiffe.md[sources/posta-mcp-oauth-spiffe.md^], link:{repo-url}/blob/main/sources/kuadrant-otel.md[sources/kuadrant-otel.md^].
-
-link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
-====
+Where the gateway actually enforces any of this. The two listeners it runs today, the one predicate that adds the agent to the question, the direct option where Authorino checks the JWT-SVID itself, and how a single `jti` ties a tool call back to the person and the agent.
 
 .Our lab today vs target
 image::g-our-lab-today-vs-target.svg[Our lab today vs target,link=self]
@@ -127,3 +122,9 @@ Authorization at the gateway doesn't give you *attribution*. Plan:
 |Rollout |`mcp-gateway-rollout` PostSync Job restarts gateway {plus} agent |same, plus a per-tenant flag (`mcpGateway.enforced` pattern) to keep enforcement shadowed until the broker is proven
 |Failure mode |Hermes reports a 403 as "network issue or service outage" |same risk, bigger: any broker/Keycloak hiccup means "agent has no tools". Fail closed, keep the flag
 |===
+
+== Sources
+
+workshop repo `automation/gitops/tenant-policy/templates/mcp-gateway-policy.yaml` (main, pulled 2026-11-20), link:{repo-url}/blob/main/sources/robert-design-note/design-note.md[sources/robert-design-note/design-note.md^] (Fig. 4, 5), `05-spiffe-and-ztwim.md` (fallbacks), link:{repo-url}/blob/main/sources/posta-mcp-oauth-spiffe.md[sources/posta-mcp-oauth-spiffe.md^], link:{repo-url}/blob/main/sources/kuadrant-otel.md[sources/kuadrant-otel.md^].
+
+link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]

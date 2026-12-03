@@ -1,12 +1,7 @@
 = SPIFFE and SPIRE, for dummies
 :navtitle: 1. SPIFFE & SPIRE for dummies
 
-[NOTE]
-====
-Sources: link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1, 10.2.5), spiffe.io concepts, Agentic AI customer deck (Identity: who asked, and which agent acted).
-
-link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
-====
+What SPIFFE is, and how a pod ends up holding something it can prove without ever holding a secret. The passport analogy, the SPIFFE ID, the two kinds of SVID, and how attestation decides who you are. There is no Keycloak in this note until the last section.
 
 == The problem in one sentence
 
@@ -222,3 +217,9 @@ Short version: *SPIRE signs the workload identity. Keycloak signs the user ident
 * *Registration entry*: SPIFFE ID {plus} selectors {plus} parent (which agent can issue it).
 * *Trust bundle*: CA certs (X.509) and public keys (JWT) to verify SVIDs from a trust domain. Published two ways, see note 02.
 * *Federation*: exchanging bundles so two trust domains can verify each other.
+
+== Sources
+
+link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1, 10.2.5), spiffe.io concepts, Agentic AI customer deck (Identity: who asked, and which agent acted).
+
+link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]

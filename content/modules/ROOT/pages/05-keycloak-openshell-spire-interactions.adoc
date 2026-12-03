@@ -1,12 +1,7 @@
 = Keycloak, OpenShell and SPIRE: who talks to whom
 :navtitle: 5. Keycloak + OpenShell + SPIRE
 
-[NOTE]
-====
-Sources: link:{repo-url}/blob/main/sources/keycloak-issue-41907.md[sources/keycloak-issue-41907.md^] ({plus} epic ++#++42634, ++#++46977), link:{repo-url}/blob/main/sources/skycloak-jwt-svid-keycloak.md[sources/skycloak-jwt-svid-keycloak.md^], link:{repo-url}/blob/main/sources/posta-mcp-oauth-spiffe.md[sources/posta-mcp-oauth-spiffe.md^], link:{repo-url}/blob/main/sources/openshell-pr-1970.md[sources/openshell-pr-1970.md^], link:{repo-url}/blob/main/sources/robert-design-note/04-keycloak-upgrade-path.md[sources/robert-design-note/04-keycloak-upgrade-path.md^], link:{repo-url}/blob/main/sources/rhbk-264-266-spiffe.md[sources/rhbk-264-266-spiffe.md^], `05-spiffe-and-ztwim.md`.
-
-link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
-====
+Who trusts whom, in one table. Then the real status of Keycloak's SPIFFE support, which issue shipped what, what our RHBK 26.4.18 can and cannot do today, and what people did before native support existed.
 
 .Trust map
 image::f-trust-map.svg[Trust map,link=self]
@@ -134,3 +129,9 @@ Keycloak clients you'd need:
 |Prerequisite |- |subject {plus} audience mappers (Robert phase 1), so the exchange is allowed at all
 |Keycloak features |RHBK 26.4.18, SPIFFE off, shared RHDP instance |`spiffe` {plus} `client-auth-federated` enabled, or a lab-owned Keycloak
 |===
+
+== Sources
+
+link:{repo-url}/blob/main/sources/keycloak-issue-41907.md[sources/keycloak-issue-41907.md^] ({plus} epic ++#++42634, ++#++46977), link:{repo-url}/blob/main/sources/skycloak-jwt-svid-keycloak.md[sources/skycloak-jwt-svid-keycloak.md^], link:{repo-url}/blob/main/sources/posta-mcp-oauth-spiffe.md[sources/posta-mcp-oauth-spiffe.md^], link:{repo-url}/blob/main/sources/openshell-pr-1970.md[sources/openshell-pr-1970.md^], link:{repo-url}/blob/main/sources/robert-design-note/04-keycloak-upgrade-path.md[sources/robert-design-note/04-keycloak-upgrade-path.md^], link:{repo-url}/blob/main/sources/rhbk-264-266-spiffe.md[sources/rhbk-264-266-spiffe.md^], `05-spiffe-and-ztwim.md`.
+
+link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]

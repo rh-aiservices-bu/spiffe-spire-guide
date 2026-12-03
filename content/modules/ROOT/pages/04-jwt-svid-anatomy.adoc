@@ -1,12 +1,7 @@
 = What's a JWT-SVID and what's inside
 :navtitle: 4. JWT-SVID anatomy
 
-[NOTE]
-====
-Sources: SPIFFE JWT-SVID spec, link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1.1, 10.5.2, 10.7.2), link:{repo-url}/blob/main/sources/skycloak-jwt-svid-keycloak.md[sources/skycloak-jwt-svid-keycloak.md^], link:{repo-url}/blob/main/sources/robert-design-note/design-note.md[sources/robert-design-note/design-note.md^].
-
-link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
-====
+Every claim inside a JWT-SVID, who sets it, and how the other side checks it. Also the two other tokens that show up in the flow, so you stop mixing them up: the one Hermie uses today, and the one Keycloak hands back after the exchange.
 
 .Anatomy of a JWT-SVID
 image::d-jwt-svid-card.svg[Anatomy of a JWT-SVID,link=self]
@@ -149,3 +144,9 @@ RFC 7523 / OIDC client assertions want `iss == sub == client++_++id`. A JWT-SVID
 
 * Name the Keycloak client with the SPIFFE ID string and hope Keycloak tolerates `iss` (Robert's trick, unverified).
 * Use Keycloak's newer *federated client authentication / SPIFFE* support (issue 41907), which knows how to validate a JWT-SVID against a SPIFFE bundle. Details in note 05.
+
+== Sources
+
+SPIFFE JWT-SVID spec, link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1.1, 10.5.2, 10.7.2), link:{repo-url}/blob/main/sources/skycloak-jwt-svid-keycloak.md[sources/skycloak-jwt-svid-keycloak.md^], link:{repo-url}/blob/main/sources/robert-design-note/design-note.md[sources/robert-design-note/design-note.md^].
+
+link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
