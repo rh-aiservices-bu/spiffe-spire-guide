@@ -1,12 +1,7 @@
 = How a sandbox gets an SVID and trades it: OpenShell -> Gateway -> Keycloak
 :navtitle: 3. Sandbox → Gateway → Keycloak
 
-[NOTE]
-====
-Sources: link:{repo-url}/blob/main/sources/openshell-dynamic-token-grants.md[sources/openshell-dynamic-token-grants.md^] (docs v0.0.116, latest v0.1.9), link:{repo-url}/blob/main/sources/openshell-gateway-config.md[sources/openshell-gateway-config.md^], link:{repo-url}/blob/main/sources/openshell-pr-1970.md[sources/openshell-pr-1970.md^], link:{repo-url}/blob/main/sources/robert-design-note/05-spiffe-and-ztwim.md[sources/robert-design-note/05-spiffe-and-ztwim.md^], workshop repo (main, pulled 2026-11-20).
-
-link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
-====
+The whole point, in one note: the sandbox never holds a credential. Step by step, how an OpenShell sandbox gets its SVID, and how that SVID becomes a Keycloak token that names both the person and the agent.
 
 .OpenShell sandbox to MCP Gateway, end to end
 image::e-sandbox-to-mcp-end-to-end.svg[OpenShell sandbox to MCP Gateway, end to end,link=self]
@@ -195,3 +190,9 @@ A security review on PR ++#++1970 (GATOR-e577e093-01) caught the raw user OIDC t
 |OpenShell |chart 0.0.92, CLI 0.1, static profiles only |++>++= v0.0.113 (v0.1.9 is latest), `providers++_++v2++_++enabled=true`, socket mount (broker config after the next release)
 |Agent path |sandboxed Hermie |*Path B*. Robert proposes proving *Path A* (`hermes-plain` {plus} csi.spiffe.io broker sidecar) first
 |===
+
+== Sources
+
+link:{repo-url}/blob/main/sources/openshell-dynamic-token-grants.md[sources/openshell-dynamic-token-grants.md^] (docs v0.0.116, latest v0.1.9), link:{repo-url}/blob/main/sources/openshell-gateway-config.md[sources/openshell-gateway-config.md^], link:{repo-url}/blob/main/sources/openshell-pr-1970.md[sources/openshell-pr-1970.md^], link:{repo-url}/blob/main/sources/robert-design-note/05-spiffe-and-ztwim.md[sources/robert-design-note/05-spiffe-and-ztwim.md^], workshop repo (main, pulled 2026-11-20).
+
+link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
