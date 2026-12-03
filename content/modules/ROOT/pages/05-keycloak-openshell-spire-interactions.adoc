@@ -4,7 +4,7 @@
 Who trusts whom, in one table. Then the real status of Keycloak's SPIFFE support, which issue shipped what, what our RHBK 26.4.18 can and cannot do today, and what people did before native support existed.
 
 .Trust map
-image::f-trust-map.svg[Trust map,link=self]
+image::trust-map.svg[Trust map,link=self]
 
 == The trust map in one table
 

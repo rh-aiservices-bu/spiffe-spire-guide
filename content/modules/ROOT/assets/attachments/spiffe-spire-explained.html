@@ -120,6 +120,7 @@ svg .mut{fill:var(--muted)}
 .b-gw{fill:var(--gw-bg); stroke:var(--gw)} .t-gw{fill:var(--gw)}
 .b-k8s{fill:var(--k8s-bg); stroke:var(--k8s)} .t-k8s{fill:var(--k8s)}
 .b-bad{fill:var(--bad-bg); stroke:var(--bad)}
+.b-warn{fill:var(--warn-bg); stroke:var(--warn)} .t-warn{fill:var(--warn)}
 .frame{fill:none; stroke:var(--line); stroke-dasharray:6 5; stroke-width:1.5}
 .box{stroke-width:2}
 .ar{fill:none; stroke:var(--muted); stroke-width:1.8}
@@ -230,7 +231,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
   <div class="eyebrow">AgentOps in Action · notes for myself · 2026-11-20</div>
   <h1>Who is this <em>workload</em>, and who is it acting for?</h1>
   <p class="lede prose">SPIFFE gives every pod a name it can prove without holding a secret. This guide goes from zero to an agent that can prove who it is, and a token that names both the person and the agent.</p>
-  <div class="dummy"><span class="k">Which document is this</span><p>This is the <b>learning guide</b>: concepts, and why it works this way.</p></div>
+  <div class="dummy"><span class="k">Which document is this</span><p>This is the <b>learning guide</b>: concepts, and why it works this way.</p><p>For an end-to-end field manual guide, check the <a href="https://rh-aiservices-bu.github.io/CAI-Field-Manual-Agent-Security/" target="_blank" rel="noopener">Agentic Security CAI Field Manual</a>.</p></div>
   <div class="idline" aria-label="Example SPIFFE ID"><span class="s">spiffe://</span><span class="td">apps.cluster-xyz.example.com</span><span class="p">/ns/user1-hermes/sa/hermes-agent</span></div>
   <div class="path">
     <a href="#spiffe"><b>1</b>SPIFFE &amp; SPIRE alone</a>
@@ -424,7 +425,14 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <tr><td>Tell two agents apart</td><td>No: shared client id, every call looks the same</td><td>Yes: each sandbox gets its own SPIFFE ID</td></tr>
     <tr><td>Audit</td><td><code>grant_type=password</code> as a shared user, no agent in the question</td><td>A call <i>can</i> name the person and the agent - if you put both in the token (<code>sub</code> + <code>azp</code>, chapter 3). SPIFFE alone names the workload</td></tr>
   </table></div>
-  <div class="dummy"><span class="k">Why agents specifically</span><p>Assume the agent <i>will</i> be compromised, not might. People: who can use it? SSO with Keycloak, groups decide the workspace. Agent: which agent is this? Every sandbox gets its own SPIFFE ID, issued by ZTWIM, bound to the pod, can't be copied. On behalf of: a short-lived token names both the user and the sandbox, no credential inside. Nothing to steal, least privilege for minutes, clear accountability for every call.</p></div>
+  <div class="dummy"><span class="k">Why agents specifically</span><p>Assume the agent <i>will</i> be compromised, not might.</p></div>
+  <div class="tw"><table>
+    <tr><th>Question</th><th>Answered by</th></tr>
+    <tr><td>People: who can use it?</td><td>SSO with Keycloak, groups decide the workspace</td></tr>
+    <tr><td>Agent: which agent is this?</td><td>Every sandbox gets its own SPIFFE ID, issued by ZTWIM, bound to the pod, can't be copied</td></tr>
+    <tr><td>On behalf of: who is it acting for?</td><td>A short-lived token names both the user and the sandbox, no credential inside</td></tr>
+    <tr><td>What you get</td><td>Nothing to steal, least privilege for minutes, clear accountability for every call</td></tr>
+  </table></div>
 
   <h3>Attestation, step by step</h3>
   <div class="prose"><p>The workload sends <b>nothing</b> to prove itself. The agent asks the kernel who is on the socket and asks the kubelet what that pod is. Step through it:</p></div>

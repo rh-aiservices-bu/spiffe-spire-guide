@@ -4,7 +4,7 @@
 The whole point, in one note: the sandbox never holds a credential. Step by step, how an OpenShell sandbox gets its SVID, and how that SVID becomes a Keycloak token that names both the person and the agent.
 
 .OpenShell sandbox to MCP Gateway, end to end
-image::e-sandbox-to-mcp-end-to-end.svg[OpenShell sandbox to MCP Gateway, end to end,link=self]
+image::sandbox-to-mcp.svg[OpenShell sandbox to MCP Gateway, end to end,link=self]
 
 *Status flag:* everything below about `token++_++grant` and the SPIFFE broker is what the *upstream OpenShell docs* describe. *Our lab runs chart 0.0.92 and CLI `openshell-cli:0.1` (`automation/gitops/tenant-openshell/values.yaml:8,61`), whose provider profiles are static-credential only.* Robert verified that live. To use any of this, OpenShell needs an upgrade.
 

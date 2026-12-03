@@ -10,7 +10,7 @@ A pod needs to prove _who it is_ to something else (Keycloak, Vault, another ser
 SPIFFE/SPIRE replaces "what you *know*" (a secret) with "what you *are*" (proven by the platform you run on).
 
 .SPIRE big picture
-image::a-spire-big-picture.svg[SPIRE big picture,link=self]
+image::spire-big-picture.svg[SPIRE big picture,link=self]
 
 == The passport analogy
 
@@ -114,7 +114,7 @@ That is the "shared API keys, no audit trail, no way to trace which agent made w
 |===
 
 .Attestation sequence
-image::b-attestation-sequence.svg[Attestation sequence,link=self]
+image::attestation-sequence.svg[Attestation sequence,link=self]
 
 == Attestation: how the local office "looks at you"
 

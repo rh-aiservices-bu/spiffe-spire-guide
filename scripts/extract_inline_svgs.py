@@ -20,6 +20,8 @@ from pathlib import Path
 FIGURES = [
     ("ah4", "why-today-vs-spiffe.svg"),   # chapter 0: API key today vs a 5-minute token
     ("ah5", "passport-four-steps.svg"),   # chapter 1: getting a passport, and getting an SVID
+    ("ah",  "spire-big-picture.svg"),     # chapter 1: server, agents per node, workload sockets
+    ("ah2", "trust-map.svg"),             # chapter 5: who trusts whom
 ]
 
 # every SVG rule the page defines, whether or not today's drawings use it, so adding a colour
@@ -27,8 +29,8 @@ FIGURES = [
 WANTED = [
     "svg text", "svg .mono", "svg .mut",
     ".frame", ".box", ".ar", ".ar.spire", ".ar.kc", ".ar.os", ".ar.gw", ".ar.dash",
-    ".b-spire", ".b-kc", ".b-os", ".b-gw", ".b-k8s", ".b-bad",
-    ".t-spire", ".t-kc", ".t-os", ".t-gw", ".t-k8s",
+    ".b-spire", ".b-kc", ".b-os", ".b-gw", ".b-k8s", ".b-bad", ".b-warn",
+    ".t-spire", ".t-kc", ".t-os", ".t-gw", ".t-k8s", ".t-warn",
 ]
 
 

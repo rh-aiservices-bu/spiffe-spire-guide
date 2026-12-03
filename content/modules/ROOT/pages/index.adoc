@@ -6,6 +6,8 @@ _From zero to an agent that can prove who it is, and a token that names both the
 [NOTE]
 ====
 This is the *learning guide*: concepts, and why it works this way.
+
+For an end-to-end field manual guide, check the link:https://rh-aiservices-bu.github.io/CAI-Field-Manual-Agent-Security/[Agentic Security CAI Field Manual^].
 ====
 
 Learning notes on workload identity for AI agents on {rh-ai}.
@@ -70,6 +72,5 @@ The chapters build on each other: 1-2 set up the concepts, 3-6 walk one token en
 
 * `content/` - these pages (Antora)
 * `content/modules/ROOT/assets/attachments/spiffe-spire-explained.html` - the interactive page
-* `diagrams/*.excalidraw` - diagram sources, open them in https://excalidraw.com[excalidraw.com^]
-* `scripts/gen_excalidraw.py`, `scripts/excalidraw_to_svg.py` - regenerate the diagrams and their SVGs
+* `scripts/extract_inline_svgs.py`, `scripts/gen_page_svgs.py` - regenerate the diagrams on these pages
 * `sources/` - downloaded reference material as markdown, tracked in `sources/INDEX.md`

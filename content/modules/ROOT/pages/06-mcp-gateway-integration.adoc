@@ -4,7 +4,7 @@
 Where the gateway actually enforces any of this. The two listeners it runs today, the one predicate that adds the agent to the question, the direct option where Authorino checks the JWT-SVID itself, and how a single `jti` ties a tool call back to the person and the agent.
 
 .Our lab today vs target
-image::g-our-lab-today-vs-target.svg[Our lab today vs target,link=self]
+image::lab-today-vs-target.svg[Our lab today vs target,link=self]
 
 == Short answer: does the MCP Gateway "integrate with SPIFFE"?
 

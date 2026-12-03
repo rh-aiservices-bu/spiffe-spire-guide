@@ -25,17 +25,12 @@ open www/index.html
 
 ## Diagrams
 
-Sources are `diagrams/*.excalidraw` (open in excalidraw.com). To regenerate them and the SVGs used by the pages:
+All nine diagrams share the style and the colours of `spiffe-spire-explained.html`, so the HTML
+is the single source of truth for both. The pages have no dark mode, so both scripts resolve the
+light `:root` values.
 
-```bash
-python3 -I scripts/gen_excalidraw.py diagrams
-python3 -I scripts/excalidraw_to_svg.py diagrams/*.excalidraw content/modules/ROOT/images
-```
-
-Two diagrams are not from excalidraw: the "why should I care?" before/after and the four-step
-passport one. Both are drawn inline in `spiffe-spire-explained.html` with the page CSS, and the
-pages need them as files, so after editing one in the HTML, regenerate the page copies (light
-theme resolved, because the pages have no dark mode):
+Four are drawn inline in the HTML and lifted out as files for the pages. Edit them in the HTML,
+never in the SVG, then:
 
 ```bash
 python3 -I scripts/extract_inline_svgs.py \
@@ -43,8 +38,20 @@ python3 -I scripts/extract_inline_svgs.py \
   content/modules/ROOT/images
 ```
 
-That writes `why-today-vs-spiffe.svg` and `passport-four-steps.svg`. The HTML is the only place
-to edit them; the `FIGURES` table at the top of the script says which drawing goes to which file.
+The other five exist only on the pages and are drawn by a small generator:
+
+```bash
+python3 -I scripts/gen_page_svgs.py \
+  content/modules/ROOT/assets/attachments/spiffe-spire-explained.html \
+  content/modules/ROOT/images
+```
+
+It takes the HTML only to read the CSS. It also checks that every label fits its box and the
+canvas, and exits non-zero with a `LAYOUT PROBLEMS` list if not. The `FIGURES` table at the top
+of each script says which drawing goes to which file.
+
+`diagrams/*.excalidraw`, `scripts/gen_excalidraw.py` and `scripts/excalidraw_to_svg.py` are the
+old pipeline. Nothing on the pages uses them any more.
 
 ## Sources
 

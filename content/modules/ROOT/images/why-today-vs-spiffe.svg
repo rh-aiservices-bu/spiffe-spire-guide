@@ -20,11 +20,13 @@
   .b-gw{fill:#fff0e3; stroke:#d9480f}
   .b-k8s{fill:#eceef1; stroke:#495057}
   .b-bad{fill:#fdecec; stroke:#c92a2a}
+  .b-warn{fill:#fff5db; stroke:#b26a00}
   .t-spire{fill:#1971c2}
   .t-kc{fill:#8e2fa8}
   .t-os{fill:#2b8a3e}
   .t-gw{fill:#d9480f}
   .t-k8s{fill:#495057}
+  .t-warn{fill:#b26a00}
 </style>
       <defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
       <rect class="frame" x="6" y="28" width="462" height="300" rx="14"/>

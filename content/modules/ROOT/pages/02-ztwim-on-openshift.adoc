@@ -4,7 +4,7 @@
 The supported operator that runs SPIRE on {ocp-short}. Which custom resources you write, what each one deploys, and the three values that must line up. Then how a pod consumes an SVID, and how the OIDC bridge lets a plain verifier check one without knowing anything about SPIFFE.
 
 .ZTWIM resources and what they run
-image::c-ztwim-crds.svg[ZTWIM resources and what they run,link=self]
+image::ztwim-crds.svg[ZTWIM resources and what they run,link=self]
 
 == What it is
 

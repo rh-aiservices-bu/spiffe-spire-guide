@@ -4,7 +4,7 @@
 Every claim inside a JWT-SVID, who sets it, and how the other side checks it. Also the two other tokens that show up in the flow, so you stop mixing them up: the one Hermie uses today, and the one Keycloak hands back after the exchange.
 
 .Anatomy of a JWT-SVID
-image::d-jwt-svid-card.svg[Anatomy of a JWT-SVID,link=self]
+image::jwt-svid-card.svg[Anatomy of a JWT-SVID,link=self]
 
 == One-liner
 
