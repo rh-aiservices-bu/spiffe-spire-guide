@@ -14,6 +14,69 @@ A pod needs to prove _who it is_ to something else (Keycloak, Vault, another ser
 
 SPIFFE/SPIRE replaces "what you *know*" (a secret) with "what you *are*" (proven by the platform you run on).
 
+== SPIFFE vs SPIRE
+
+* *SPIFFE* = the _standard_ (the spec). It defines the ID format, the SVID formats and the Workload API.
+* *SPIRE* = the _reference implementation_ of that standard: Server {plus} Agent {plus} plugins.
+* *ZTWIM* = Red Hat's operator that installs and runs SPIRE on OpenShift (see note 02).
+
+.SPIRE big picture
+image::a-spire-big-picture.svg[SPIRE big picture,link=self]
+
+== The passport analogy
+
+Everything in this note is about *getting* the passport. Travelling with it, who accepts it and what you may do once you land, is notes 05 and 06.
+
+.The same four steps, twice
+image::passport-four-steps.svg[Getting a passport in four steps and the same four steps on OpenShift with SPIRE,link=self]
+
+[cols=",,",options="header",]
+|===
+|Real world |SPIFFE / SPIRE |On OpenShift
+|Your home country, the one that issues your passport |*Trust domain* |e.g. `apps.cluster-xyz.example.com`
+|The central passport office, the only one that signs |*SPIRE Server* |`spire-server-0` StatefulSet
+|The local office you walk into, which deals with the central one on your behalf |*SPIRE Agent* (one per node) |`spire-agent` DaemonSet
+|The counter where you queue |*Workload API* (a Unix socket) |`/run/spire/sockets/spire-agent.sock`, mounted by the CSI driver
+|Your passport number / name |*SPIFFE ID* |`spiffe://++<++trust-domain++>++/ns/++<++namespace++>++/sa/++<++serviceaccount++>++`
+|The physical passport |*SVID* (SPIFFE Verifiable Identity Document) |X.509 cert or JWT
+|The rules "who gets which passport" |*Registration entries* |`ClusterSPIFFEID` CRs
+|===
+
+The key bit: *you never fill in a form with your name*. The local office _looks at you_ (attestation) and decides who you are, then the central office signs. You can't ask for someone else's passport.
+
+Two more rows, but you only need them once the passport starts travelling (notes 02 and 05):
+
+[cols=",,",options="header",]
+|===
+|Real world |SPIFFE / SPIRE |On OpenShift
+|The list of passport office stamps border guards trust |*Trust bundle* |ConfigMap `spire-bundle` / JWKS endpoint
+|Countries that accept each other's passports |*Federation* |`ClusterFederatedTrustDomain`
+|===
+
+== The SPIFFE ID
+
+....
+spiffe://apps.cluster-xyz.example.com/ns/user1-hermes/sa/hermes-agent
+         └──────── trust domain ────────┘└──────── workload path ──────┘
+....
+
+It's just a URI. It's _not_ a secret. Knowing it gives you nothing. Being able to _prove_ it is the whole point.
+
+== The two kinds of SVID
+
+[cols=",,",options="header",]
+|===
+| |X.509-SVID |JWT-SVID
+|What |A short-lived TLS certificate {plus} private key |A short-lived signed JWT
+|Where's the SPIFFE ID |URI SAN of the certificate |the `sub` claim
+|Used for |mTLS between services |Bearer token / client assertion over HTTP, crossing proxies
+|Default TTL in ZTWIM |`defaultX509Validity: 1h` |`defaultJWTValidity: 5m`
+|Proves possession? |Yes (private key never leaves) |No, it's a bearer token. That's why it's audience-scoped and very short-lived
+|How the other side verifies |Trust bundle (CA certs) |JWKS (public keys) published by the OIDC Discovery Provider
+|===
+
+JWT-SVID details in note 04.
+
 == Why not just a plain JWT?
 
 A plain JWT does not answer the question "which software is this?". It answers "who holds this token?", and for a workload the honest answer is: whatever process, library or `npm postinstall` script got to it first. The claims inside are only as trustworthy as the bootstrap that put the key somewhere readable.
@@ -59,61 +122,10 @@ That is the "shared API keys, no audit trail, no way to trace which agent made w
 |Start from the assumption that the agent *will* be compromised, not might. The question is whether your stack limits the impact when it does. A pod needs an identity that survives that assumption: short-lived, platform-proven, and useless once copied.
 |===
 
-.SPIRE big picture
-image::a-spire-big-picture.svg[SPIRE big picture,link=self]
-
-== The airport analogy
-
-[cols=",,",options="header",]
-|===
-|Real world |SPIFFE / SPIRE |On OpenShift
-|The country |*Trust domain* |e.g. `apps.cluster-xyz.example.com`
-|Passport office (central, signs passports) |*SPIRE Server* |`spire-server-0` StatefulSet
-|Consulate in every city |*SPIRE Agent* (one per node) |`spire-agent` DaemonSet
-|The counter where you queue |*Workload API* (a Unix socket) |`/run/spire/sockets/spire-agent.sock`, mounted by the CSI driver
-|Your passport number / name |*SPIFFE ID* |`spiffe://++<++trust-domain++>++/ns/++<++namespace++>++/sa/++<++serviceaccount++>++`
-|The physical passport |*SVID* (SPIFFE Verifiable Identity Document) |X.509 cert or JWT
-|The list of passport office stamps border guards trust |*Trust bundle* |ConfigMap `spire-bundle` / JWKS endpoint
-|The rules "who gets which passport" |*Registration entries* |`ClusterSPIFFEID` CRs
-|Countries that accept each other's passports |*Federation* |`ClusterFederatedTrustDomain`
-|===
-
-The key bit: *you never fill in a form with your name*. The consulate _looks at you_ (attestation) and decides who you are. You can't ask for someone else's passport.
-
-== SPIFFE vs SPIRE
-
-* *SPIFFE* = the _standard_ (the spec). It defines the ID format, the SVID formats and the Workload API.
-* *SPIRE* = the _reference implementation_ of that standard: Server {plus} Agent {plus} plugins.
-* *ZTWIM* = Red Hat's operator that installs and runs SPIRE on OpenShift (see note 02).
-
-== The SPIFFE ID
-
-....
-spiffe://apps.cluster-xyz.example.com/ns/user1-hermes/sa/hermes-agent
-         └──────── trust domain ────────┘└──────── workload path ──────┘
-....
-
-It's just a URI. It's _not_ a secret. Knowing it gives you nothing. Being able to _prove_ it is the whole point.
-
-== The two kinds of SVID
-
-[cols=",,",options="header",]
-|===
-| |X.509-SVID |JWT-SVID
-|What |A short-lived TLS certificate {plus} private key |A short-lived signed JWT
-|Where's the SPIFFE ID |URI SAN of the certificate |the `sub` claim
-|Used for |mTLS between services |Bearer token / client assertion over HTTP, crossing proxies
-|Default TTL in ZTWIM |`defaultX509Validity: 1h` |`defaultJWTValidity: 5m`
-|Proves possession? |Yes (private key never leaves) |No, it's a bearer token. That's why it's audience-scoped and very short-lived
-|How the other side verifies |Trust bundle (CA certs) |JWKS (public keys) published by the OIDC Discovery Provider
-|===
-
-JWT-SVID details in note 04.
-
 .Attestation sequence
 image::b-attestation-sequence.svg[Attestation sequence,link=self]
 
-== Attestation: how the consulate "looks at you"
+== Attestation: how the local office "looks at you"
 
 Two levels, both need to pass:
 
@@ -176,7 +188,7 @@ For a plain microservice you often don't care. For an *agent* you always do, bec
 
 Keycloak is the *bridge between those two*. It accepts a SPIRE-signed SVID as the client's proof instead of a client secret, looks up which realm client that identity maps to, and mints *its own* token naming the user *and* the agent. The useful side effect: everything downstream, the MCP Gateway and Authorino included, only ever has to trust Keycloak. None of them has to learn SPIFFE (notes 05 and 06).
 
-Back to the passport. SPIRE is the passport office: it looks at you and vouches that you are who you say you are. Keycloak is the border of the country you are trying to enter: it checks that the passport is genuine, and stamps what you are allowed to do while you are there. A real passport on its own does not tell the guard which rooms you may walk into.
+Back to the passport, and now there are two countries. *Your home country issues the passport*: that is SPIRE, and the trust domain is that country. *The country you are visiting runs the border*: that is Keycloak. The guard checks the passport against a list he trusts (the JWKS) and stamps what you are allowed to do while you are there. A real passport on its own does not tell the guard which rooms you may walk into.
 
 === So is it required?
 

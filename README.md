@@ -32,6 +32,20 @@ python3 -I scripts/gen_excalidraw.py diagrams
 python3 -I scripts/excalidraw_to_svg.py diagrams/*.excalidraw content/modules/ROOT/images
 ```
 
+Two diagrams are not from excalidraw: the "why should I care?" before/after and the four-step
+passport one. Both are drawn inline in `spiffe-spire-explained.html` with the page CSS, and the
+pages need them as files, so after editing one in the HTML, regenerate the page copies (light
+theme resolved, because the pages have no dark mode):
+
+```bash
+python3 -I scripts/extract_inline_svgs.py \
+  content/modules/ROOT/assets/attachments/spiffe-spire-explained.html \
+  content/modules/ROOT/images
+```
+
+That writes `why-today-vs-spiffe.svg` and `passport-four-steps.svg`. The HTML is the only place
+to edit them; the `FIGURES` table at the top of the script says which drawing goes to which file.
+
 ## Sources
 
 Downloaded reference material lives in `sources/`, tracked in [sources/INDEX.md](sources/INDEX.md).

@@ -107,6 +107,8 @@ td:first-child{font-weight:500}
 /* figures */
 figure{margin:0; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px; display:grid; gap:10px; min-width:0}
 figcaption{font-size:13.5px; color:var(--muted)}
+figcaption p{margin:0 0 .55em}
+figcaption p:last-child{margin:0}
 .svgbox{overflow-x:auto}
 .svgbox svg{display:block; width:100%; height:auto; min-width:640px}
 svg text{font-family:var(--f-text); fill:var(--fg)}
@@ -205,6 +207,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
 <nav class="rail" aria-label="Chapters">
   <div class="t">Learning guide</div>
   <ol id="toc">
+    <li><a href="#why"><span class="n">·</span>Why care</a></li>
     <li><a href="#spiffe"><span class="n">1</span>SPIFFE &amp; SPIRE</a></li>
     <li><a href="#ztwim"><span class="n">2</span>ZTWIM on OpenShift</a></li>
     <li><a href="#sandbox"><span class="n">3</span>Sandbox → Keycloak</a></li>
@@ -238,35 +241,141 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
   </div>
 </header>
 
+
+<!-- ============ 0 ============ -->
+<section id="why">
+  <div class="eyebrow">Start here · why are we doing this</div>
+  <h2>Why should I care?</h2>
+  <div class="prose">
+    <p><b>Today your agent holds an API key.</b> Whoever reads that env var <i>is</i> your agent, from any laptop, until somebody rotates it.</p>
+    <p><b>With SPIFFE it holds nothing:</b> the platform proves which pod it is, the token dies in 5 minutes, and it names the person <i>and</i> the agent.</p>
+  </div>
+  <figure>
+    <div class="svgbox">
+    <svg viewBox="0 0 960 340" role="img" aria-label="Before and after. Today: an agent pod holds a long-lived API key and sends the key itself to the API, so a copy of the env var is a full impersonation. With SPIFFE: the pod holds nothing, the platform vouches for it, and what travels is a five-minute token naming the user and the agent.">
+      <defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+      <rect class="frame" x="6" y="28" width="462" height="300" rx="14"/>
+      <text x="26" y="52" class="mut mono" font-size="12.5">TODAY</text>
+      <rect class="box b-bad" x="28" y="68" width="182" height="76" rx="10"/>
+      <text x="119" y="97" text-anchor="middle" font-weight="700" font-size="15">Agent pod</text>
+      <text x="119" y="119" text-anchor="middle" class="mut mono" font-size="11">API_KEY=sk-live-…</text>
+      <path class="ar" d="M212 106H292" marker-end="url(#ah4)"/>
+      <text x="252" y="98" text-anchor="middle" class="mut" font-size="10.5">the key itself</text>
+      <rect class="box b-k8s" x="296" y="68" width="144" height="76" rx="10"/>
+      <text x="368" y="112" text-anchor="middle" font-weight="700" font-size="15">the API</text>
+      <rect class="box b-bad" x="28" y="168" width="412" height="54" rx="10"/>
+      <text x="234" y="191" text-anchor="middle" font-size="13">the credential <tspan font-weight="700">is</tspan> the identity</text>
+      <text x="234" y="210" text-anchor="middle" class="mut" font-size="11.5">so a copy of it is a full impersonation</text>
+      <text x="28" y="254" class="mut" font-size="14">· copy the env var and you are the agent</text>
+      <text x="28" y="278" class="mut" font-size="14">· works from any laptop, until somebody rotates it</text>
+      <text x="28" y="302" class="mut" font-size="14">· two agents share one key: which one called?</text>
+      <rect class="frame" x="492" y="28" width="462" height="300" rx="14"/>
+      <text x="512" y="52" class="t-spire mono" font-size="12.5">WITH SPIFFE</text>
+      <rect class="box b-os" x="514" y="68" width="176" height="76" rx="10"/>
+      <text x="602" y="97" text-anchor="middle" font-weight="700" font-size="15">Agent pod</text>
+      <text x="602" y="119" text-anchor="middle" class="mut" font-size="11.5">holds nothing</text>
+      <path class="ar os" d="M692 106H788" marker-end="url(#ah4)"/>
+      <text x="740" y="98" text-anchor="middle" class="t-os" font-size="10.5">a 5-minute token</text>
+      <rect class="box b-k8s" x="792" y="68" width="148" height="76" rx="10"/>
+      <text x="866" y="112" text-anchor="middle" font-weight="700" font-size="15">the API</text>
+      <path class="ar spire" d="M602 166V148" marker-end="url(#ah4)"/>
+      <rect class="box b-spire" x="514" y="168" width="176" height="54" rx="10"/>
+      <text x="602" y="191" text-anchor="middle" font-size="13">the platform</text>
+      <text x="602" y="210" text-anchor="middle" class="mut" font-size="11.5">vouches for this pod</text>
+      <path class="ar kc dash" d="M760 166V120"/>
+      <rect class="box b-kc" x="704" y="168" width="236" height="54" rx="10"/>
+      <text x="822" y="190" text-anchor="middle" class="mono" font-size="10.5">sub=operator · azp=sandbox-7f3</text>
+      <text x="822" y="210" text-anchor="middle" class="mut" font-size="11">expires in 5 min, this API only</text>
+      <text x="514" y="254" class="mut" font-size="14">· nothing in the pod to steal</text>
+      <text x="514" y="278" class="mut" font-size="14">· dies in 5 minutes, and only this API accepts it</text>
+      <text x="514" y="302" class="mut" font-size="14">· names the person and the agent</text>
+    </svg>
+    </div>
+    <figcaption>
+      <p><b>Left:</b> the credential <i>is</i> the identity. Nothing else gets checked, so whoever copies it is the agent.</p>
+      <p><b>Right:</b> the platform is the identity. The token is only a receipt for it, good for 5 minutes and for one API.</p>
+    </figcaption>
+  </figure>
+  <div class="prose"><p>Today a pod proves who it is with a <b>secret</b>: a password, an API key, a client secret. Secrets get copied, leaked into git, and replayed from a laptop. Whoever holds the secret <i>is</i> the workload.</p></div>
+</section>
+
 <!-- ============ 1 ============ -->
 <section id="spiffe">
   <div class="eyebrow">Chapter 1 · the standard and the implementation</div>
   <h2>SPIFFE and SPIRE, for dummies</h2>
   <div class="prose">
-    <p>Today a pod proves who it is with a <b>secret</b>: a password, an API key, a client secret. Secrets get copied, leaked into git, and replayed from a laptop. Whoever holds the secret <i>is</i> the workload.</p>
+    <p>SPIFFE replaces "what you <b>know</b>" (a secret) with "what you <b>are</b>", proven by the platform you run on.</p>
   </div>
-  <h3>Why not just a plain JWT?</h3>
-  <div class="prose"><p>A plain JWT answers "who holds this token?", and for a workload the honest answer is: whatever process, library or <code>npm postinstall</code> script got to it first. The claims are only as trustworthy as the bootstrap that put the key somewhere readable.</p></div>
-  <div class="tw"><table>
-    <tr><th></th><th>Plain JWT + static secret</th><th>SPIFFE (SVID)</th></tr>
-    <tr><td>Who is the workload</td><td>The client id, a string in config</td><td>A SPIFFE ID bound to pod, ns and SA by attestation</td></tr>
-    <tr><td>How it authenticates</td><td>Possession of a long-lived secret</td><td>Something the workload <i>is</i>: the platform proves it</td></tr>
-    <tr><td>When it leaks</td><td>Whoever copies the secret <i>is</i> the workload, until rotation</td><td>JWT-SVID expires in minutes, one audience; X.509 copy useless without the key</td></tr>
-    <tr><td>Tell two agents apart</td><td>No: shared client id, every call looks the same</td><td>Yes: each sandbox gets its own SPIFFE ID</td></tr>
-    <tr><td>Audit</td><td><code>grant_type=password</code> as a shared user, no agent in the question</td><td>A call <i>can</i> name the person and the agent - if you put both in the token (<code>sub</code> + <code>azp</code>, chapter 3). SPIFFE alone names the workload</td></tr>
-  </table></div>
-  <div class="dummy"><span class="k">Why agents specifically</span><p>Assume the agent <i>will</i> be compromised, not might. People: who can use it? SSO with Keycloak, groups decide the workspace. Agent: which agent is this? Every sandbox gets its own SPIFFE ID, issued by ZTWIM, bound to the pod, can't be copied. On behalf of: a short-lived token names both the user and the sandbox, no credential inside. Nothing to steal, least privilege for minutes, clear accountability for every call.</p></div>
-  <div class="dummy"><span class="k">Think of it as</span><p>A passport office. You never fill a form with your own name. The consulate <i>looks at you</i> and prints the passport. You can't ask for somebody else's.</p></div>
+  <div class="dummy"><span class="k">Think of it as</span><p>Getting a passport from your own country. You never fill in a form with your own name: the local office <i>looks at you</i> (that is attestation) and the central office prints it. You can't ask for somebody else's.</p></div>
+  <figure>
+    <div class="svgbox">
+    <svg viewBox="0 0 960 350" role="img" aria-label="Four steps, twice. Getting a passport: you walk in with no form, they look at you, the central office signs and prints it, you hold it. On OpenShift: the pod asks the Workload API socket, the agent inspects it through the kernel and the kubelet, the SPIRE Server signs it if the selectors match an entry, the pod holds a short-lived SVID.">
+      <defs><marker id="ah5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+      <rect class="frame" x="6" y="6" width="948" height="338" rx="14"/>
+
+      <text x="24" y="38" class="mut mono" font-size="12.5">THE PASSPORT</text>
+      <rect class="box b-k8s" x="24" y="52" width="204" height="72" rx="10"/>
+      <text x="36" y="72" class="mut mono" font-size="11">1</text>
+      <text x="126" y="90" text-anchor="middle" font-weight="700" font-size="13.5">You walk in</text>
+      <text x="126" y="110" text-anchor="middle" class="mut" font-size="11.5">no form, no name given</text>
+      <path class="ar" d="M232 88H256" marker-end="url(#ah5)"/>
+      <rect class="box b-k8s" x="260" y="52" width="204" height="72" rx="10"/>
+      <text x="272" y="72" class="mut mono" font-size="11">2</text>
+      <text x="362" y="90" text-anchor="middle" font-weight="700" font-size="13.5">They look at you</text>
+      <text x="362" y="110" text-anchor="middle" class="mut" font-size="11.5">face and documents</text>
+      <path class="ar" d="M468 88H492" marker-end="url(#ah5)"/>
+      <rect class="box b-k8s" x="496" y="52" width="204" height="72" rx="10"/>
+      <text x="508" y="72" class="mut mono" font-size="11">3</text>
+      <text x="598" y="90" text-anchor="middle" font-weight="700" font-size="13.5">The central office signs</text>
+      <text x="598" y="110" text-anchor="middle" class="mut" font-size="11.5">and prints the passport</text>
+      <path class="ar" d="M704 88H728" marker-end="url(#ah5)"/>
+      <rect class="box b-k8s" x="732" y="52" width="204" height="72" rx="10"/>
+      <text x="744" y="72" class="mut mono" font-size="11">4</text>
+      <text x="834" y="90" text-anchor="middle" font-weight="700" font-size="13.5">You hold the passport</text>
+      <text x="834" y="110" text-anchor="middle" class="mut" font-size="11.5">it expires, you renew it</text>
+
+      <text x="24" y="168" class="t-spire mono" font-size="12.5">ON OPENSHIFT, WITH SPIRE</text>
+      <rect class="box b-os" x="24" y="182" width="204" height="72" rx="10"/>
+      <text x="36" y="202" class="mut mono" font-size="11">1</text>
+      <text x="126" y="220" text-anchor="middle" font-weight="700" font-size="13.5">The pod asks the socket</text>
+      <text x="126" y="240" text-anchor="middle" class="mut" font-size="11.5">mounted by the CSI driver</text>
+      <path class="ar spire" d="M232 218H256" marker-end="url(#ah5)"/>
+      <rect class="box b-spire" x="260" y="182" width="204" height="72" rx="10"/>
+      <text x="272" y="202" class="mut mono" font-size="11">2</text>
+      <text x="362" y="220" text-anchor="middle" font-weight="700" font-size="13.5">The agent inspects it</text>
+      <text x="362" y="240" text-anchor="middle" class="mut" font-size="11.5">kernel PID, then the kubelet</text>
+      <path class="ar spire" d="M468 218H492" marker-end="url(#ah5)"/>
+      <rect class="box b-spire" x="496" y="182" width="204" height="72" rx="10"/>
+      <text x="508" y="202" class="mut mono" font-size="11">3</text>
+      <text x="598" y="220" text-anchor="middle" font-weight="700" font-size="13.5">SPIRE Server signs it</text>
+      <text x="598" y="240" text-anchor="middle" class="mut" font-size="11.5">if selectors match an entry</text>
+      <path class="ar spire" d="M704 218H728" marker-end="url(#ah5)"/>
+      <rect class="box b-os" x="732" y="182" width="204" height="72" rx="10"/>
+      <text x="744" y="202" class="mut mono" font-size="11">4</text>
+      <text x="834" y="220" text-anchor="middle" font-weight="700" font-size="13.5">The pod holds its SVID</text>
+      <text x="834" y="240" text-anchor="middle" class="mut" font-size="11.5">5m or 1h, then auto-rotated</text>
+
+      <text x="24" y="296" class="mut" font-size="14">· you never fill in a form with your own name, and you cannot ask for somebody else's</text>
+      <text x="24" y="320" class="mut" font-size="14">· nothing the pod says is used, only what the platform can see about it</text>
+    </svg>
+    </div>
+    <figcaption>
+      <p><b>Top:</b> how you really get a passport. <b>Bottom:</b> the same four steps, on OpenShift.</p>
+      <p><b>Step 2 is the whole trick.</b> Nobody takes your word for it, they look at you. The agent does the same: it asks the kernel and the kubelet about the pod, never the pod itself.</p>
+    </figcaption>
+  </figure>
+
   <div class="analogy">
-    <div class="an"><span class="real">The country</span><span class="tech">Trust domain</span><span class="ocp">apps.cluster-xyz.example.com</span></div>
-    <div class="an"><span class="real">Passport office</span><span class="tech">SPIRE Server</span><span class="ocp">StatefulSet spire-server</span></div>
-    <div class="an"><span class="real">Consulate in every city</span><span class="tech">SPIRE Agent</span><span class="ocp">DaemonSet spire-agent</span></div>
+    <div class="an"><span class="real">Your home country, which issues your passport</span><span class="tech">Trust domain</span><span class="ocp">apps.cluster-xyz.example.com</span></div>
+    <div class="an"><span class="real">The central passport office, the only one that signs</span><span class="tech">SPIRE Server</span><span class="ocp">StatefulSet spire-server</span></div>
+    <div class="an"><span class="real">The local office you walk into, which deals with the central one for you</span><span class="tech">SPIRE Agent</span><span class="ocp">DaemonSet spire-agent</span></div>
     <div class="an"><span class="real">The counter you queue at</span><span class="tech">Workload API socket</span><span class="ocp">/run/spire/sockets/spire-agent.sock</span></div>
     <div class="an"><span class="real">Your name</span><span class="tech">SPIFFE ID</span><span class="ocp">spiffe://td/ns/x/sa/y</span></div>
     <div class="an"><span class="real">The passport</span><span class="tech">SVID</span><span class="ocp">X.509 cert (1h) or JWT (5m)</span></div>
-    <div class="an"><span class="real">Stamps border guards trust</span><span class="tech">Trust bundle</span><span class="ocp">ConfigMap spire-bundle, JWKS</span></div>
     <div class="an"><span class="real">Rules for who gets which passport</span><span class="tech">Registration entry</span><span class="ocp">ClusterSPIFFEID</span></div>
+    <div class="an"><span class="real">Stamps a border guard trusts <i>(only matters once you travel)</i></span><span class="tech">Trust bundle</span><span class="ocp">ConfigMap spire-bundle, JWKS</span></div>
   </div>
+  <div class="prose"><p class="mut">Everything in this chapter is only about <b>getting</b> the passport. Who accepts it, and what you may do once you land, is chapters 5 and 6.</p></div>
 
   <figure>
     <div class="svgbox">
@@ -303,6 +412,18 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <tr><td>Verified with</td><td>Trust bundle (CA certs)</td><td>JWKS from the OIDC Discovery Provider</td></tr>
   </table></div>
 
+  <h3>Why not just a plain JWT?</h3>
+  <div class="prose"><p>A plain JWT answers "who holds this token?", and for a workload the honest answer is: whatever process, library or <code>npm postinstall</code> script got to it first. The claims are only as trustworthy as the bootstrap that put the key somewhere readable.</p></div>
+  <div class="tw"><table>
+    <tr><th></th><th>Plain JWT + static secret</th><th>SPIFFE (SVID)</th></tr>
+    <tr><td>Who is the workload</td><td>The client id, a string in config</td><td>A SPIFFE ID bound to pod, ns and SA by attestation</td></tr>
+    <tr><td>How it authenticates</td><td>Possession of a long-lived secret</td><td>Something the workload <i>is</i>: the platform proves it</td></tr>
+    <tr><td>When it leaks</td><td>Whoever copies the secret <i>is</i> the workload, until rotation</td><td>JWT-SVID expires in minutes, one audience; X.509 copy useless without the key</td></tr>
+    <tr><td>Tell two agents apart</td><td>No: shared client id, every call looks the same</td><td>Yes: each sandbox gets its own SPIFFE ID</td></tr>
+    <tr><td>Audit</td><td><code>grant_type=password</code> as a shared user, no agent in the question</td><td>A call <i>can</i> name the person and the agent - if you put both in the token (<code>sub</code> + <code>azp</code>, chapter 3). SPIFFE alone names the workload</td></tr>
+  </table></div>
+  <div class="dummy"><span class="k">Why agents specifically</span><p>Assume the agent <i>will</i> be compromised, not might. People: who can use it? SSO with Keycloak, groups decide the workspace. Agent: which agent is this? Every sandbox gets its own SPIFFE ID, issued by ZTWIM, bound to the pod, can't be copied. On behalf of: a short-lived token names both the user and the sandbox, no credential inside. Nothing to steal, least privilege for minutes, clear accountability for every call.</p></div>
+
   <h3>Attestation, step by step</h3>
   <div class="prose"><p>The workload sends <b>nothing</b> to prove itself. The agent asks the kernel who is on the socket and asks the kubelet what that pod is. Step through it:</p></div>
   <div class="stepper" id="att"></div>
@@ -318,7 +439,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <tr><td><b>Keycloak</b></td><td>"Hermie, acting for the user <code>operator</code>, holding <code>tool:get_plant_status</code>" - which user, and what they may do</td></tr>
   </table></div>
   <div class="prose"><p>Keycloak is the <b>bridge between those two</b>. It takes a SPIRE-signed SVID as the client's proof instead of a client secret, looks up which realm client that identity maps to, and mints <i>its own</i> token naming the user <b>and</b> the agent. Side effect worth having: everything downstream, MCP Gateway and Authorino included, only ever has to trust Keycloak. None of them has to learn SPIFFE.</p></div>
-  <div class="dummy"><span class="k">Back to the passport</span><p>SPIRE is the passport office: it looks at you and vouches that you are who you say you are. Keycloak is the border of the country you are trying to enter: it checks the passport is genuine, and stamps what you are allowed to do while you are there. A real passport on its own does not tell the guard which rooms you may walk into.</p></div>
+  <div class="dummy"><span class="k">Back to the passport</span><p>Two countries now. <b>Your home country issues the passport</b>: that is SPIRE, and the trust domain is that country. <b>The country you are visiting runs the border</b>: that is Keycloak. The guard checks the passport against a list he trusts (the JWKS) and stamps what you are allowed to do while you are there. A real passport on its own does not tell the guard which rooms you may walk into.</p></div>
   <div class="prose"><p>So is it required? <b>Not for SPIFFE/SPIRE.</b> It becomes necessary the moment the question stops being <i>"which workload is this?"</i> and becomes <i>"may this workload do this, for this person?"</i>. Any OIDC provider plus a policy engine would do; Keycloak is what the lab already runs. Short version: <b>SPIRE signs the workload identity, Keycloak signs the user identity and the permissions.</b></p></div>
 
 </section>

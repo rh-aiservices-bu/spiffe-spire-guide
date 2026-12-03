@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -10 1500 710" width="1500" height="710" font-family="'Red Hat Text','Segoe UI',Helvetica,Arial,sans-serif">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
 <rect x="0" y="-10" width="1500" height="710" fill="#ffffff"/>
-<text x="40.0" y="34.7" font-size="26" fill="#1e1e1e" text-anchor="start"><tspan x="40.0" dy="0.0">SPIRE big picture: one passport office, a consulate per node</tspan></text>
+<text x="40.0" y="34.7" font-size="26" fill="#1e1e1e" text-anchor="start"><tspan x="40.0" dy="0.0">SPIRE big picture: one central office, a local office per node</tspan></text>
 <rect x="20" y="60" width="1180" height="620" rx="10" fill="none" stroke="#1971c2" stroke-width="1" stroke-dasharray="8 6"/>
 <text x="32.0" y="85.1" font-size="18" fill="#1971c2" text-anchor="start"><tspan x="32.0" dy="0.0">Trust domain: spiffe://apps.cluster.example.com</tspan></text>
 <rect x="470" y="110" width="280" height="110" rx="10" fill="#d0ebff" stroke="#1971c2" stroke-width="2"/>
@@ -69,5 +69,5 @@
 <path d="M925.0 530.0 L960.0 487.0" fill="none" stroke="#2f9e44" stroke-width="2" marker-end="url(#ah)"/>
 <path d="M1075.0 530.0 L1040.0 487.0" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#ah)"/>
 <rect x="1220" y="300" width="260" height="230" rx="10" fill="#fff9db" stroke="#5c5f66" stroke-width="2"/>
-<text x="1350.0" y="363.6" font-size="15" fill="#1e1e1e" text-anchor="middle"><tspan x="1350.0" dy="0.0">Passport analogy</tspan><tspan x="1350.0" dy="18.8"> </tspan><tspan x="1350.0" dy="18.8">Server = passport office</tspan><tspan x="1350.0" dy="18.8">Agent = consulate</tspan><tspan x="1350.0" dy="18.8">SVID = passport</tspan><tspan x="1350.0" dy="18.8">SPIFFE ID = your name</tspan><tspan x="1350.0" dy="18.8">Bundle = stamps guards trust</tspan></text>
+<text x="1350.0" y="363.6" font-size="15" fill="#1e1e1e" text-anchor="middle"><tspan x="1350.0" dy="0.0">Passport analogy</tspan><tspan x="1350.0" dy="18.8"> </tspan><tspan x="1350.0" dy="18.8">Trust domain = your country</tspan><tspan x="1350.0" dy="18.8">Server = central office</tspan><tspan x="1350.0" dy="18.8">Agent = local office</tspan><tspan x="1350.0" dy="18.8">SVID = passport</tspan><tspan x="1350.0" dy="18.8">SPIFFE ID = your name</tspan></text>
 </svg>

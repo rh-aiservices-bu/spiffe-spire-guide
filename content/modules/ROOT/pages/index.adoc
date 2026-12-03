@@ -7,9 +7,12 @@ Written against the AgentOps in Action lab (Hermie, the waterplant assistant), s
 
 == Why should I care?
 
-Today an agent proves who it is with a *secret*: an API key or a password in an env var, readable by the agent and by every subprocess in its container. Whoever holds it _is_ the agent. Two agents sharing one client id look identical, so "which agent made this call?" has no answer, and a key that leaks keeps working from anywhere until somebody rotates it.
+*Today your agent holds an API key.* Whoever reads that env var _is_ your agent, from any laptop, until somebody rotates it.
 
-*What it is for:* giving every workload a name it can _prove_, with no secret to hold. The platform vouches for the pod, the credential lives for minutes, and it only works for the one audience it was minted for. A hijacked agent has nothing worth stealing, two agents are told apart by construction, and the call can name both the person and the agent behind it.
+*With SPIFFE it holds nothing:* the platform proves which pod it is, the token dies in 5 minutes, and it names the person _and_ the agent.
+
+.Today, and with SPIFFE
+image::why-today-vs-spiffe.svg[Today an API key in the pod versus a short-lived token with SPIFFE,link=self]
 
 xref:01-spiffe-spire-for-dummies.adoc[Chapter 1] does that before-and-after properly. Chapters 2-6 are how you run it.
 
