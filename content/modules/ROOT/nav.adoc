@@ -1,5 +1,5 @@
 * xref:index.adoc[Overview]
-* xref:interactive-field-guide.adoc[Interactive Field Guide]
+* xref:interactive-learning-guide.adoc[Interactive Learning Guide]
 
 .Foundations
 * xref:01-spiffe-spire-for-dummies.adoc[]

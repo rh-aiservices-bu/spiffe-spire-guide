@@ -5,9 +5,17 @@ Learning notes on workload identity for AI agents on {ocp-short}: SPIFFE and SPI
 
 Written against the AgentOps in Action lab (Hermie, the waterplant assistant), so every chapter ends with a "today in our repo -> with SPIFFE" table.
 
+== Why should I care?
+
+Today an agent proves who it is with a *secret*: an API key or a password in an env var, readable by the agent and by every subprocess in its container. Whoever holds it _is_ the agent. Two agents sharing one client id look identical, so "which agent made this call?" has no answer, and a key that leaks keeps working from anywhere until somebody rotates it.
+
+*What it is for:* giving every workload a name it can _prove_, with no secret to hold. The platform vouches for the pod, the credential lives for minutes, and it only works for the one audience it was minted for. A hijacked agent has nothing worth stealing, two agents are told apart by construction, and the call can name both the person and the agent behind it.
+
+xref:01-spiffe-spire-for-dummies.adoc[Chapter 1] does that before-and-after properly. Chapters 2-6 are how you run it.
+
 [NOTE]
 ====
-link:{attachmentsdir}/spiffe-spire-explained.html[*Open the interactive field guide*^] (opens in a new tab) +
+link:{attachmentsdir}/spiffe-spire-explained.html[*Open the interactive learning guide*^] (opens in a new tab) +
 _Attestation step-through | OpenShell token exchange step-through | clickable JWT-SVID | MCP Gateway allow/403 toggle_ +
 Same content as these pages, condensed and visual. Start there for the picture, then come back here for the details.
 ====
