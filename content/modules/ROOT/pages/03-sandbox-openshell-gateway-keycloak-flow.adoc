@@ -169,7 +169,7 @@ Four tokens are in play, and no single party holds all of them. That is what the
 
 So the supervisor never sees the user's own token, only a derivative minted for itself, and Keycloak checks a SPIRE-signed identity on *both* hops: the gateway's on the first, the sandbox's on the second. A single exchange couldn't do that, because whoever asked would have to hold the user's token *and* be the sandbox at the same time.
 
-That's _exactly_ the shape Robert's design wants (`sub = operator`, `azp = ++<++agent++>++`), done natively by OpenShell instead of a hand-written broker sidecar. One difference: `azp` is the *sandbox's SPIFFE ID*, not a friendly `hermes-agent` client name, so the Authorino CEL check would match a SPIFFE prefix (note 06).
+That's _exactly_ the shape Robert's design wants (`sub = bob`, `azp = ++<++agent++>++`), done natively by OpenShell instead of a hand-written broker sidecar. One difference: `azp` is the *sandbox's SPIFFE ID*, not a friendly `hermes-agent` client name, so the Authorino CEL check would match a SPIFFE prefix (note 06).
 
 In the Helm chart (++>++= v0.0.113), `server.providerTokenGrants.spiffe.enabled` {plus} `workloadApiSocketPath` mount the `csi.spiffe.io` socket into *both* gateway and sandbox pods (env `OPENSHELL++_++GATEWAY++_++SPIFFE++_++WORKLOAD++_++API++_++SOCKET` / `OPENSHELL++_++PROVIDER++_++SPIFFE++_++WORKLOAD++_++API++_++SOCKET`). On chart 0.0.92 the same key renders a single config line and mounts nothing (Robert). Newer main moves the sandbox socket to `gatewayConfig.openshell.drivers.kubernetes.provider++_++spiffe++_++workload++_++api++_++socket++_++path`.
 
@@ -188,7 +188,7 @@ A security review on PR ++#++1970 (GATOR-e577e093-01) caught the raw user OIDC t
 [cols=",,",options="header",]
 |===
 | |Today (main) |With SPIFFE token grants
-|Token source |`mcp-token-refresh.py` inside the sandbox: `grant++_++type=password` as realm user `operator` (`tenant-platform/files/mcp-token-refresh.py:55-63`) |supervisor `token++_++grant`, no password
+|Token source |`mcp-token-refresh.py` inside the sandbox: `grant++_++type=password` as realm user `bob` (`tenant-platform/files/mcp-token-refresh.py:55-63`) |supervisor `token++_++grant`, no password
 |Credentials |`MCP++_++USERNAME` / `MCP++_++PASSWORD` env on the bridge (`tenant-openshell/templates/bridge.yaml:487-489`) |none. User token stays on the gateway, SVIDs are attested
 |Where the token lives |`$HERMES++_++HOME/mcp-tokens/gateway.json`, readable by the agent |supervisor cache, injected at egress. *Agent never sees it*
 |Client |shared public `mcp-gateway` |gateway/sandbox SPIFFE clients, exchange → `sub=user`, `azp=agent`

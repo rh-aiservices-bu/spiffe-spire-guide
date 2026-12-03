@@ -27,7 +27,7 @@ image::f-trust-map.svg[Trust map,link=self]
 *Two roots of trust, bridged by Keycloak:*
 
 * SPIRE signs _workload_ identity ("this is sandbox X").
-* Keycloak signs _user identity {plus} permissions_ ("operator, with tool:Y").
+* Keycloak signs _user identity {plus} permissions_ ("bob, with tool:Y").
 * Keycloak accepts a SPIRE-signed SVID as the client's proof and mints its own token that names both. Authorino only ever needs to trust Keycloak.
 
 == Keycloak's SPIFFE support: the real status
@@ -129,8 +129,8 @@ Keycloak clients you'd need:
 |===
 | |Today |Target
 |Keycloak client used by the agent |public `mcp-gateway` (`.Values.keycloak.agentClientId`) |`federated-jwt` client per SPIFFE ID
-|Agent credential |realm user `operator` {plus} password in env |none. JWT-SVID from the Workload API
-|Token claims |`azp=mcp-gateway`, no `sub`, no `aud` |`sub=operator` (user), `azp=++<++agent or sandbox SPIFFE ID++>++`, `aud=mcp-gateway`
+|Agent credential |realm user `bob` {plus} password in env |none. JWT-SVID from the Workload API
+|Token claims |`azp=mcp-gateway`, no `sub`, no `aud` |`sub=bob` (user), `azp=++<++agent or sandbox SPIFFE ID++>++`, `aud=mcp-gateway`
 |Prerequisite |- |subject {plus} audience mappers (Robert phase 1), so the exchange is allowed at all
 |Keycloak features |RHBK 26.4.18, SPIFFE off, shared RHDP instance |`spiffe` {plus} `client-auth-federated` enabled, or a lab-owned Keycloak
 |===

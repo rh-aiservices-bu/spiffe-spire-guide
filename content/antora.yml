@@ -11,4 +11,5 @@ asciidoc:
     source-highlighter: highlightjs
     ztwim: "Zero Trust Workload Identity Manager"
     ocp-short: "OpenShift"
+    rh-ai: "Red Hat AI"
     repo-url: "https://github.com/rh-aiservices-bu/spiffe-spire-guide"
