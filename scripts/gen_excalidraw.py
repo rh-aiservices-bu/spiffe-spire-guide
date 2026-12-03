@@ -97,7 +97,7 @@ class Doc:
 
 def a_big_picture():
     d = Doc()
-    d.text(40, 10, "SPIRE big picture: one passport office, a consulate per node", 26)
+    d.text(40, 10, "SPIRE big picture: one central office, a local office per node", 26)
     d.frame(20, 60, 1180, 620, "Trust domain: spiffe://apps.cluster.example.com", "spire")
     d.box(470, 110, 280, 110, "SPIRE Server", "spire", 22,
           sub="CA + signing keys\nregistration entries")
@@ -118,7 +118,7 @@ def a_big_picture():
         d.box(nx + 170, 530, 130, 100, "pod B", "k8s", 16, sub="sa: other")
         d.arrow(nx + 85, 530, nx + 120, 487, color=C["os"][0])
         d.arrow(nx + 235, 530, nx + 200, 487, color=C["k8s"][0])
-    d.box(1220, 300, 260, 230, "Passport analogy\n\nServer = passport office\nAgent = consulate\nSVID = passport\nSPIFFE ID = your name\nBundle = stamps guards trust",
+    d.box(1220, 300, 260, 230, "Passport analogy\n\nTrust domain = your country\nServer = central office\nAgent = local office\nSVID = passport\nSPIFFE ID = your name",
           "note", 15)
     return d
 
