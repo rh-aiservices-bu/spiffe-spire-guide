@@ -1,9 +1,14 @@
 = SPIFFE / SPIRE Workload Identity Guide
 :navtitle: Overview
 
-Learning notes on workload identity for AI agents on {ocp-short}: SPIFFE and SPIRE from zero, what the {ztwim} runs, how an OpenShell sandbox trades a JWT-SVID for a Keycloak token, and where the MCP Gateway enforces it.
+_From zero to an agent that can prove who it is, and a token that names both the person and the agent._
 
-Written against the AgentOps in Action lab (Hermie, the waterplant assistant), so every chapter ends with a "today in our repo -> with SPIFFE" table.
+[NOTE]
+====
+This is the *learning guide*: concepts, and why it works this way.
+====
+
+Learning notes on workload identity for AI agents on {rh-ai}.
 
 == Why should I care?
 

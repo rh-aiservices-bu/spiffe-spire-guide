@@ -229,7 +229,8 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
 <header class="hero">
   <div class="eyebrow">AgentOps in Action · notes for myself · 2026-11-20</div>
   <h1>Who is this <em>workload</em>, and who is it acting for?</h1>
-  <p class="lede prose">SPIFFE gives every pod a name it can prove without holding a secret. This guide goes from zero to how Hermie, sandboxed in OpenShell, could reach the MCP Gateway with a token that names both the operator and the agent.</p>
+  <p class="lede prose">SPIFFE gives every pod a name it can prove without holding a secret. This guide goes from zero to an agent that can prove who it is, and a token that names both the person and the agent.</p>
+  <div class="dummy"><span class="k">Which document is this</span><p>This is the <b>learning guide</b>: concepts, and why it works this way.</p></div>
   <div class="idline" aria-label="Example SPIFFE ID"><span class="s">spiffe://</span><span class="td">apps.cluster-xyz.example.com</span><span class="p">/ns/user1-hermes/sa/hermes-agent</span></div>
   <div class="path">
     <a href="#spiffe"><b>1</b>SPIFFE &amp; SPIRE alone</a>
@@ -284,7 +285,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
       <text x="602" y="210" text-anchor="middle" class="mut" font-size="11.5">vouches for this pod</text>
       <path class="ar kc dash" d="M760 166V120"/>
       <rect class="box b-kc" x="704" y="168" width="236" height="54" rx="10"/>
-      <text x="822" y="190" text-anchor="middle" class="mono" font-size="10.5">sub=operator · azp=sandbox-7f3</text>
+      <text x="822" y="190" text-anchor="middle" class="mono" font-size="10.5">sub=bob · azp=sandbox-7f3</text>
       <text x="822" y="210" text-anchor="middle" class="mut" font-size="11">expires in 5 min, this API only</text>
       <text x="514" y="254" class="mut" font-size="14">· nothing in the pod to steal</text>
       <text x="514" y="278" class="mut" font-size="14">· dies in 5 minutes, and only this API accepts it</text>
@@ -301,7 +302,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
 
 <!-- ============ 1 ============ -->
 <section id="spiffe">
-  <div class="eyebrow">Chapter 1 · the standard and the implementation</div>
+  <div class="eyebrow">Chapter 1 · a name a pod can prove</div>
   <h2>SPIFFE and SPIRE, for dummies</h2>
   <div class="prose">
     <p>SPIFFE replaces "what you <b>know</b>" (a secret) with "what you <b>are</b>", proven by the platform you run on.</p>
@@ -365,6 +366,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     </figcaption>
   </figure>
 
+  <div class="prose"><p>Every piece of that story has a name. Each card below is the same thing three times: <b>the passport version</b>, <b>what SPIFFE calls it</b>, and <b>what it is on OpenShift</b>.</p></div>
   <div class="analogy">
     <div class="an"><span class="real">Your home country, which issues your passport</span><span class="tech">Trust domain</span><span class="ocp">apps.cluster-xyz.example.com</span></div>
     <div class="an"><span class="real">The central passport office, the only one that signs</span><span class="tech">SPIRE Server</span><span class="ocp">StatefulSet spire-server</span></div>
@@ -427,6 +429,8 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
   <h3>Attestation, step by step</h3>
   <div class="prose"><p>The workload sends <b>nothing</b> to prove itself. The agent asks the kernel who is on the socket and asks the kubelet what that pod is. Step through it:</p></div>
   <div class="stepper" id="att"></div>
+  <div class="dummy"><span class="k">But can any pod just ask?</span><p>Yes, and that is fine. Any pod in the cluster may open the socket and ask. It only ever gets back <b>its own</b> identity, because the agent looks at the caller instead of believing it. Asking is not how you prove anything.</p></div>
+  <div class="dummy"><span class="k">Is this authorization?</span><p>No. This chapter and the next are identity <i>only</i>: there are no roles, no scopes and no permissions anywhere in an SVID. "This pod is Hermie" is a different sentence from "Hermie may stop the pump". Authorization starts in chapter 3, with Keycloak.</p></div>
 
   <h3>Why Keycloak, if SPIRE already proved who I am?</h3>
   <div class="prose">
@@ -436,11 +440,12 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
   <div class="tw"><table>
     <tr><th>Who signs</th><th>The sentence it can prove</th></tr>
     <tr><td><b>SPIRE</b></td><td>"this pod is Hermie" - which software, bound to pod, namespace and ServiceAccount by attestation</td></tr>
-    <tr><td><b>Keycloak</b></td><td>"Hermie, acting for the user <code>operator</code>, holding <code>tool:get_plant_status</code>" - which user, and what they may do</td></tr>
+    <tr><td><b>Keycloak</b></td><td>"Hermie, acting for the user <code>bob</code>, holding <code>tool:get_plant_status</code>" - which user, and what they may do</td></tr>
   </table></div>
   <div class="prose"><p>Keycloak is the <b>bridge between those two</b>. It takes a SPIRE-signed SVID as the client's proof instead of a client secret, looks up which realm client that identity maps to, and mints <i>its own</i> token naming the user <b>and</b> the agent. Side effect worth having: everything downstream, MCP Gateway and Authorino included, only ever has to trust Keycloak. None of them has to learn SPIFFE.</p></div>
   <div class="dummy"><span class="k">Back to the passport</span><p>Two countries now. <b>Your home country issues the passport</b>: that is SPIRE, and the trust domain is that country. <b>The country you are visiting runs the border</b>: that is Keycloak. The guard checks the passport against a list he trusts (the JWKS) and stamps what you are allowed to do while you are there. A real passport on its own does not tell the guard which rooms you may walk into.</p></div>
   <div class="prose"><p>So is it required? <b>Not for SPIFFE/SPIRE.</b> It becomes necessary the moment the question stops being <i>"which workload is this?"</i> and becomes <i>"may this workload do this, for this person?"</i>. Any OIDC provider plus a policy engine would do; Keycloak is what the lab already runs. Short version: <b>SPIRE signs the workload identity, Keycloak signs the user identity and the permissions.</b></p></div>
+  <div class="dummy"><span class="k">And who decided all this in advance?</span><p>You did, before the pod existed. A <code>ClusterSPIFFEID</code> says which pods get which identity (chapter 2), and the matching Keycloak client is created up front (chapter 3). Nothing about identity is negotiated at runtime.</p></div>
 
 </section>
 
@@ -562,7 +567,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <tr><td><code>aud</code></td><td><b>absent</b></td><td>the audience requested</td></tr>
     <tr><td><code>azp</code></td><td><code>mcp-gateway</code>, the shared public client</td><td>not present</td></tr>
     <tr><td>Permissions</td><td>18 <code>tool:*</code> roles across 3 clients</td><td>none</td></tr>
-    <tr><td>Obtained by</td><td>password grant as <code>operator</code>, password in env vars</td><td>attestation, no secret</td></tr>
+    <tr><td>Obtained by</td><td>password grant as <code>bob</code>, password in env vars</td><td>attestation, no secret</td></tr>
     <tr><td>Lifetime</td><td>1800 s</td><td>300 s</td></tr>
   </table></div>
 
@@ -572,7 +577,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <pre><code>// PAYLOAD of the FINAL access token. This is the claim SHAPE, not a captured token.
 {
   "iss": "https://keycloak.example.com/realms/waterplant-user1",  // Keycloak, NOT SPIRE
-  "sub": "8f4c1e2a-...",                 // WHO: the human, the realm user `operator`
+  "sub": "8f4c1e2a-...",                 // WHO: the human, the realm user `bob`
   "azp": "spiffe://apps.cluster-xyz.example.com/openshell/sandbox/&lt;uuid&gt;",
                                          // WHICH AGENT acted (the sandbox SPIFFE ID)
   "aud": "mcp-gateway",                  // FOR WHOM: only the MCP Gateway may accept it
@@ -581,13 +586,13 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     "plant-api": { "roles": ["tool:get_plant_status"] }
   }
 }</code></pre>
-    <figcaption>Read it as a sentence: the user <code>operator</code>, acting through sandbox <code>&lt;uuid&gt;</code>, may call the MCP Gateway and holds <code>tool:get_plant_status</code>. Who, which software, for whom, and what it may do, in one signed token. That is the token Authorino needs, and the reason the JWT-SVID stops at Keycloak.</figcaption>
+    <figcaption>Read it as a sentence: the user <code>bob</code>, acting through sandbox <code>&lt;uuid&gt;</code>, may call the MCP Gateway and holds <code>tool:get_plant_status</code>. Who, which software, for whom, and what it may do, in one signed token. That is the token Authorino needs, and the reason the JWT-SVID stops at Keycloak.</figcaption>
   </figure>
 
   <h3>Two identities is the limit today</h3>
   <div class="prose"><p><code>sub</code> and <code>azp</code> are two slots, so this shape carries exactly <b>two hops</b>: one human and one agent. A chain of agents does not fit, there is nowhere to put the middle one. RFC 8693 has <code>act</code> for that: a <b>nested</b> actor claim, where each hop wraps the one before it, so a chain of any length fits.</p></div>
   <figure>
-    <pre><code>"sub": "operator",
+    <pre><code>"sub": "bob",
 "act": { "sub": "spiffe://.../orchestrator",
          "act": { "sub": "spiffe://.../sub-agent" } }</code></pre>
     <figcaption>Keycloak's delegation support for <code>act</code> arrives in 26.8+, still preview, so for now it is two hops. Chapter 6 suggests modelling the actor as an ordered list from day one, which makes that switch cheap.</figcaption>
@@ -687,8 +692,8 @@ client_assertion=&lt;JWT-SVID, aud=https://&lt;kc&gt;/realms/waterplant-user1&gt
   <div class="prose"><p>Try the intersection rule. Pick a token and a role assignment:</p></div>
   <div class="tt">
     <div class="stepper">
-      <div class="ctl" role="group" aria-label="Token"><button id="tk-op" aria-pressed="true">operator token (today)</button><button id="tk-ex" aria-pressed="false">exchanged token</button></div>
-      <div class="ctl" role="group" aria-label="Role"><button id="rl-y" aria-pressed="true">operator holds tool:stop_pump</button><button id="rl-n" aria-pressed="false">role withheld</button></div>
+      <div class="ctl" role="group" aria-label="Token"><button id="tk-op" aria-pressed="true">user-only token (today)</button><button id="tk-ex" aria-pressed="false">exchanged token</button></div>
+      <div class="ctl" role="group" aria-label="Role"><button id="rl-y" aria-pressed="true">bob holds tool:stop_pump</button><button id="rl-n" aria-pressed="false">role withheld</button></div>
       <pre><code id="tokview"></code></pre>
     </div>
     <div class="explain">
@@ -699,8 +704,8 @@ client_assertion=&lt;JWT-SVID, aud=https://&lt;kc&gt;/realms/waterplant-user1&gt
     </div>
   </div>
   <div class="cols2">
-    <div class="prose"><h3>Option 1 · indirect (recommended)</h3><p>SPIFFE authenticates the agent <b>to Keycloak</b>. The exchanged token carries <code>sub=operator</code> and <code>azp=agent</code>. Authorino keeps trusting only the realm and adds <code>has(auth.identity.azp) &amp;&amp; auth.identity.azp == 'hermes-agent'</code>. With OpenShell, <code>azp</code> is the sandbox SPIFFE ID, so match a prefix instead.</p></div>
-    <div class="prose"><h3>Option 2 · direct (fallback)</h3><p>The <code>mcp</code> listener validates a JWT-SVID from <code>customHeader: x-agent-svid</code> with <code>issuerUrl</code> = the SPIRE OIDC provider. The <code>mcps</code> listener keeps validating the operator token. That's two independent roots and no Keycloak change at all. The catch: the two facts are never bound into one artifact.</p></div>
+    <div class="prose"><h3>Option 1 · indirect (recommended)</h3><p>SPIFFE authenticates the agent <b>to Keycloak</b>. The exchanged token carries <code>sub=bob</code> and <code>azp=agent</code>. Authorino keeps trusting only the realm and adds <code>has(auth.identity.azp) &amp;&amp; auth.identity.azp == 'hermes-agent'</code>. With OpenShell, <code>azp</code> is the sandbox SPIFFE ID, so match a prefix instead.</p></div>
+    <div class="prose"><h3>Option 2 · direct (fallback)</h3><p>The <code>mcp</code> listener validates a JWT-SVID from <code>customHeader: x-agent-svid</code> with <code>issuerUrl</code> = the SPIRE OIDC provider. The <code>mcps</code> listener keeps validating the user token. That's two independent roots and no Keycloak change at all. The catch: the two facts are never bound into one artifact.</p></div>
   </div>
   <div class="dummy"><span class="k">Attribution, not just authorization</span><p>The <code>jti</code> already in the token becomes the join key across the Authorino decision log, the plant-api audit row, <code>raised_by_verified</code> (kept beside the model-written <code>raised_by</code> on purpose) and the MLflow trace tags. Model the actor as an ordered list from day one, so moving to RFC 8693 <code>act</code> later is cheap.</p></div>
 </section>
@@ -711,10 +716,10 @@ client_assertion=&lt;JWT-SVID, aud=https://&lt;kc&gt;/realms/waterplant-user1&gt
   <h2>Our lab: today vs target</h2>
   <div class="cols2">
     <div class="status" style="grid-template-columns:minmax(0,1fr)">
-      <div class="st today"><div class="h">Token source</div><p><code>mcp-token-refresh.py</code> runs <code>grant_type=password</code> as realm user <code>operator</code> through the public <code>mcp-gateway</code> client (<code>tenant-platform/files/mcp-token-refresh.py:55-63</code>).</p></div>
+      <div class="st today"><div class="h">Token source</div><p><code>mcp-token-refresh.py</code> runs <code>grant_type=password</code> as realm user <code>bob</code> through the public <code>mcp-gateway</code> client (<code>tenant-platform/files/mcp-token-refresh.py:55-63</code>).</p></div>
       <div class="st today"><div class="h">Credentials</div><p><code>MCP_USERNAME</code> / <code>MCP_PASSWORD</code> env on the bridge and the agents (<code>tenant-openshell/templates/bridge.yaml:487-489</code>, <code>agent-hermes-plain.yaml:377-379</code>).</p></div>
       <div class="st today"><div class="h">Token</div><p><code>azp=mcp-gateway</code>, no <code>sub</code>, no <code>aud</code>, 18 tool roles, written to a file the agent reads.</p></div>
-      <div class="st today"><div class="h">Policy</div><p>Asks "does the operator hold tool:X?". There is no agent in the question.</p></div>
+      <div class="st today"><div class="h">Policy</div><p>Asks "does bob hold tool:X?". There is no agent in the question.</p></div>
     </div>
     <div class="status" style="grid-template-columns:minmax(0,1fr)">
       <div class="st target"><div class="h">Install ZTWIM</div><p>Pinned <code>startingCSV</code>, <code>installPlanApproval: Manual</code>, as the repo's <code>operators.yaml</code> does. A <code>ClusterSPIFFEID</code> per tenant.</p></div>
@@ -860,7 +865,7 @@ const GRANTS = {
     id:"gcc", label:"OpenShell client credentials sequence",
     parts:[{id:"ag",label:"Agent",kind:"os"},{id:"sv",label:"OpenShell\nsupervisor",kind:"os"},{id:"sp",label:"SPIRE Agent",kind:"spire"},{id:"kc",label:"Keycloak",kind:"kc"},{id:"mcp",label:"MCP Gateway",kind:"gw"}],
     intro:["client_credentials: the agent as itself","The default grant. Simple, but the token names only the workload, so you lose \"on behalf of which user\"."],
-    outro:"Good for machine-to-machine calls. For our lab it can't answer \"is this agent allowed to act for this operator?\", so token_exchange is the interesting one.",
+    outro:"Good for machine-to-machine calls. For our lab it can't answer \"is this agent allowed to act for this user?\", so token_exchange is the interesting one.",
     steps:[
       {from:"ag",to:"sv",label:"POST /mcp (no token)",title:"Agent sends plain HTTP",note:"Same as before: the agent sends nothing, the proxy matches the endpoint."},
       {from:"sv",to:"sp",label:"FetchJWTSVID(aud=realm)",title:"Supervisor gets its SVID",note:"The audience comes from <code>jwt_svid_audience</code>, or is derived from the Keycloak token endpoint path."},
@@ -1006,16 +1011,16 @@ function cel(){
   const ex = tok === "ex", has = role === "y";
   $("#tk-op").setAttribute("aria-pressed", !ex); $("#tk-ex").setAttribute("aria-pressed", ex);
   $("#rl-y").setAttribute("aria-pressed", has); $("#rl-n").setAttribute("aria-pressed", !has);
-  const t = ex ? {iss:"…/realms/waterplant-user1", sub:"operator", azp:"hermes-agent", aud:["mcp-gateway"], resource_access:{"user1-hermes/control-mcp":{roles: has ? ["tool:stop_pump","…"] : ["tool:get_pump_status"]}}, jti:"7c1e…"}
+  const t = ex ? {iss:"…/realms/waterplant-user1", sub:"bob", azp:"hermes-agent", aud:["mcp-gateway"], resource_access:{"user1-hermes/control-mcp":{roles: has ? ["tool:stop_pump","…"] : ["tool:get_pump_status"]}}, jti:"7c1e…"}
                : {iss:"…/realms/waterplant-user1", azp:"mcp-gateway", resource_access:{"user1-hermes/control-mcp":{roles: has ? ["tool:stop_pump","…"] : ["tool:get_pump_status"]}}, jti:"7c1e…"};
   $("#tokview").textContent = JSON.stringify(t, null, 2);
   const p1 = has, p2 = ex;
   $("#cel").innerHTML = `<div><span class="${p1?"y":"n"}">${p1?"✓":"✗"}</span><span>('tool:' + toolname) in resource_access[server].roles</span></div><div><span class="${p2?"y":"n"}">${p2?"✓":"✗"}</span><span>has(auth.identity.azp) &amp;&amp; auth.identity.azp == 'hermes-agent'</span></div>`;
   const ok = p1 && p2, v = $("#verdict");
   v.textContent = ok ? "200 allow" : "403"; v.className = "verdict " + (ok ? "allow" : "deny");
-  $("#vwhy").textContent = ok ? "Both facts hold: the operator has the role, and the token was issued to the agent."
-    : (!p1 && p2) ? "The agent identity alone grants nothing. It only qualifies how the operator's permissions may be used."
-    : (p1 && !p2) ? "Today's token has no agent in it. Once the rule is enforced a raw operator token stops working, which is why enforcement sits behind a per-tenant flag."
+  $("#vwhy").textContent = ok ? "Both facts hold: bob has the role, and the token was issued to the agent."
+    : (!p1 && p2) ? "The agent identity alone grants nothing. It only qualifies how bob's permissions may be used."
+    : (p1 && !p2) ? "Today's token has no agent in it. Once the rule is enforced a raw user-only token stops working, which is why enforcement sits behind a per-tenant flag."
     : "Both checks fail.";
 }
 $("#tk-op").onclick = () => { tok="op"; cel(); }; $("#tk-ex").onclick = () => { tok="ex"; cel(); };

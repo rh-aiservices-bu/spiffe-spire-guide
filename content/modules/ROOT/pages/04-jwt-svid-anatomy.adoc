@@ -52,6 +52,11 @@ A *JWT-SVID* is a normal JWT (header.payload.signature), signed by the SPIRE Ser
 
 *What's NOT there:* no roles, no scopes, no username, no `azp`, no `jti` by default. A JWT-SVID says _which workload_ this is, nothing about _what it may do_ or _on behalf of whom_. Permissions come from the relying party (Keycloak roles, Vault policies, Authorino rules).
 
+[WARNING]
+====
+*How coarse our `aud` actually is.* In theory `aud` is the tightest knob here: ask for one audience per tool and a stolen token is worth almost nothing. In our lab it is the *whole MCP Gateway*, so one token is accepted for every tool behind it (Robert, Dec 3 review). The 5 minute expiry is doing most of the work, not the audience. Per-tool audiences would shrink the blast radius a lot and nothing in SPIFFE stops you, see note 06.
+====
+
 == How a verifier checks it
 
 [arabic]
@@ -74,7 +79,7 @@ From Robert's design note, decoded live from `/app/.hermes/mcp-tokens/gateway.js
 |`aud` |*absent* |requested audience
 |`azp` |`mcp-gateway` (shared public client) |not present
 |Roles |`resource++_++access`: 3 clients, 18 `tool:++*++` roles |none
-|How obtained |password grant as `operator` with a password in env vars |attested by the SPIRE Agent, no secret
+|How obtained |password grant as `bob` with a password in env vars |attested by the SPIRE Agent, no secret
 |Lifetime |realm `accessTokenLifespan` (1800s default) |5 min
 |===
 
@@ -94,7 +99,7 @@ Two tokens so far: the JWT-SVID, and the one Hermie uses today. The one this who
 // PAYLOAD of the FINAL access token. This is the claim SHAPE, not a captured token.
 {
   "iss": "https://keycloak.example.com/realms/waterplant-user1",  // Keycloak, NOT SPIRE
-  "sub": "8f4c1e2a-...",                 // WHO: the human, the realm user `operator`
+  "sub": "8f4c1e2a-...",                 // WHO: the human, the realm user `bob`
   "azp": "spiffe://apps.cluster-xyz.example.com/openshell/sandbox/<uuid>",
                                          // WHICH AGENT acted (the sandbox SPIFFE ID)
   "aud": "mcp-gateway",                  // FOR WHOM: only the MCP Gateway may accept it
@@ -105,7 +110,7 @@ Two tokens so far: the JWT-SVID, and the one Hermie uses today. The one this who
 }
 ----
 
-Read it as a sentence: _"Keycloak says the user `operator`, acting through sandbox `++<++uuid++>++`, may call the MCP Gateway, and holds `tool:get++_++plant++_++status`."_ Who, which software, for whom, and what it may do, in one signed token. That is the token Authorino needs, and the reason the JWT-SVID stops at Keycloak.
+Read it as a sentence: _"Keycloak says the user `bob`, acting through sandbox `++<++uuid++>++`, may call the MCP Gateway, and holds `tool:get++_++plant++_++status`."_ Who, which software, for whom, and what it may do, in one signed token. That is the token Authorino needs, and the reason the JWT-SVID stops at Keycloak.
 
 === Two identities is the limit today
 
@@ -118,7 +123,7 @@ user -> orchestrator agent -> sub-agent -> tool      <- nowhere to put the middl
 RFC 8693 has `act` for this: a *nested* actor claim, where each hop wraps the one before it, so a chain of any length fits.
 
 ....
-"sub": "operator",
+"sub": "bob",
 "act": { "sub": "spiffe://.../orchestrator",
          "act": { "sub": "spiffe://.../sub-agent" } }
 ....

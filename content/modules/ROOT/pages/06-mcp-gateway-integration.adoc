@@ -34,11 +34,11 @@ Agent ──Bearer──▶ [listener mcp]  ──broker──▶ [listener mcps
 
 * `mcp` (line 55): public listener. Only "is this a valid token from my realm?".
 * `mcps` (line 83): internal listener. The broker sets `x-mcp-servername` / `x-mcp-toolname`. CEL at line 104 checks the tool role.
-* Today the question is *"does the operator hold `tool:X`?"*. There's no agent in the question, because the token has no agent (`azp=mcp-gateway`, no `sub`).
+* Today the question is *"does bob hold `tool:X`?"*. There's no agent in the question, because the token has no agent (`azp=mcp-gateway`, no `sub`).
 
 == Option 1 (indirect): add the agent to the question
 
-After the exchange (note 05) the token has `sub=operator` and `azp=++<++agent++>++`. Add *one predicate* in the existing `patternMatching` block. Patterns in one block are AND-ed:
+After the exchange (note 05) the token has `sub=bob` and `azp=++<++agent++>++`. Add *one predicate* in the existing `patternMatching` block. Patterns in one block are AND-ed:
 
 [source,yaml]
 ----
@@ -56,12 +56,17 @@ authorization:
 
 [cols=",,",options="header",]
 |===
-| |operator-only token |exchanged token
+| |user-only token |exchanged token
 |*holds `tool:X`* |403, no agent |*allow*
 |*lacks `tool:X`* |403 |403. _The agent alone grants nothing_
 |===
 
 The agent identity doesn't add permissions. It only qualifies _how_ the user's permissions can be used.
+
+[NOTE]
+====
+The `azp` rule narrows *which agent* may call, not *which tool* the token is good for. The token's `aud` is the whole gateway (note 04), so per-tool audiences are the other half of this, and they are not wired yet.
+====
 
 === Why one token, not two
 
@@ -88,11 +93,11 @@ rules:
         patterns:
           - predicate: auth.identity.sub == 'spiffe://apps.cluster-xyz.example.com/ns/user1-hermes/sa/hermes-agent'
           - predicate: "'mcp-gateway' in auth.identity.aud"
-# mcps listener: unchanged, validates the operator's Keycloak token
+# mcps listener: unchanged, validates bob's Keycloak token
 ----
 
 * Both hops must pass, so both identities must be valid, from two independent roots. *No Keycloak change at all.* Works with RHBK 26.4 as-is.
-* Cost: the two facts are never bound in one artifact (a stolen operator token {plus} any valid SVID would pass).
+* Cost: the two facts are never bound in one artifact (a stolen user-only token {plus} any valid SVID would pass).
 * Unknown: does the MCP broker forward `x-agent-svid` from hop 1 to hop 2? (It doesn't need to for this layout, since hop 1 checks the SVID and hop 2 the bearer.)
 * Who sets the header? With OpenShell, a `token++_++grant` with `auth++_++style: header` {plus} `header++_++name: x-agent-svid` can inject a token at egress. But a token grant injects a _Keycloak-issued_ token, not the raw SVID. For a raw SVID you'd need the Path A broker sidecar.
 

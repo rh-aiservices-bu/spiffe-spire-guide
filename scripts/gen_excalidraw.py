@@ -273,22 +273,22 @@ def g_today_vs_target():
     d.text(40, 10, "Our lab: today vs target (from repo + Robert's design note)", 26)
     d.frame(20, 60, 640, 640, "TODAY (main branch)", "bad")
     d.box(50, 110, 580, 90, "mcp-token-refresh.py (sidecar / in sandbox)", "bad", 16,
-          sub="grant_type=password as realm user 'operator'\nMCP_USERNAME / MCP_PASSWORD env vars (bridge.yaml:487-489)")
+          sub="grant_type=password as realm user 'bob'\nMCP_USERNAME / MCP_PASSWORD env vars (bridge.yaml:487-489)")
     d.box(50, 240, 580, 80, "Keycloak public client 'mcp-gateway'", "kc", 16,
           sub="token: azp=mcp-gateway, NO sub, NO aud, 18 tool roles")
     d.box(50, 360, 580, 70, "gateway.json -> Hermie reads it", "os", 16)
     d.box(50, 470, 580, 100, "MCP Gateway AuthPolicy (mcp-gateway-policy.yaml)", "gw", 15,
-          sub="mcp: jwt issuerUrl realm   |   mcps: tool:X in resource_access\nasks: does OPERATOR hold tool:X? (no agent in the question)")
+          sub="mcp: jwt issuerUrl realm   |   mcps: tool:X in resource_access\nasks: does BOB hold tool:X? (no agent in the question)")
     d.box(50, 600, 580, 70, "OpenShell chart 0.0.92 / CLI 0.1: static credentials only,\nno token_grant / jwt-spiffe", "bad", 14)
     for y1, y2 in [(200, 238), (320, 358), (430, 468)]:
         d.arrow(340, y1, 340, y2, color=C["bad"][0])
     d.frame(700, 60, 780, 640, "TARGET", "os")
     d.box(730, 110, 340, 90, "ZTWIM installed", "spire", 17, sub="v1.1.3, ClusterSPIFFEID per tenant\nOIDC provider publishes JWKS")
     d.box(1110, 110, 340, 90, "Path A: hermes-plain", "os", 17, sub="broker sidecar + csi.spiffe.io\nworks without OpenShell upgrade")
-    d.box(730, 240, 720, 90, "Broker: password grant (operator) -> RFC 8693 exchange", "kc", 16,
-          sub="client auth = JWT-SVID (private_key_jwt / federated) or X509-SVID (tls_client_auth)\nresult: sub=operator, azp=hermes-agent")
+    d.box(730, 240, 720, 90, "Broker: password grant (bob) -> RFC 8693 exchange", "kc", 16,
+          sub="client auth = JWT-SVID (private_key_jwt / federated) or X509-SVID (tls_client_auth)\nresult: sub=bob, azp=hermes-agent")
     d.box(730, 370, 720, 100, "AuthPolicy adds one CEL predicate (AND-ed in patternMatching)", "gw", 16,
-          sub="has(auth.identity.azp) && auth.identity.azp == 'hermes-agent'\noperator-only token -> 403, exchanged token + role -> allow")
+          sub="has(auth.identity.azp) && auth.identity.azp == 'hermes-agent'\nuser-only token -> 403, exchanged token + role -> allow")
     d.box(730, 500, 720, 70, "jti -> Authorino log, plant-api audit, raised_by_verified, MLflow tags", "spire", 15)
     d.box(730, 600, 720, 70, "Path B: sandbox via OpenShell token_grant (needs 0.0.92 -> >= v0.0.113 upgrade)", "bad", 15, dashed=True)
     for y1, y2 in [(200, 238), (330, 368), (470, 498)]:

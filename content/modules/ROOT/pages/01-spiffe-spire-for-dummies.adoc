@@ -14,12 +14,6 @@ A pod needs to prove _who it is_ to something else (Keycloak, Vault, another ser
 
 SPIFFE/SPIRE replaces "what you *know*" (a secret) with "what you *are*" (proven by the platform you run on).
 
-== SPIFFE vs SPIRE
-
-* *SPIFFE* = the _standard_ (the spec). It defines the ID format, the SVID formats and the Workload API.
-* *SPIRE* = the _reference implementation_ of that standard: Server {plus} Agent {plus} plugins.
-* *ZTWIM* = Red Hat's operator that installs and runs SPIRE on OpenShift (see note 02).
-
 .SPIRE big picture
 image::a-spire-big-picture.svg[SPIRE big picture,link=self]
 
@@ -29,6 +23,8 @@ Everything in this note is about *getting* the passport. Travelling with it, who
 
 .The same four steps, twice
 image::passport-four-steps.svg[Getting a passport in four steps and the same four steps on OpenShift with SPIRE,link=self]
+
+Every piece of that story has a name. Each row below is the same thing three times: the passport version, what SPIFFE calls it, and what it is on {ocp-short}.
 
 [cols=",,",options="header",]
 |===
@@ -135,6 +131,22 @@ Two levels, both need to pass:
 
 The workload sends *nothing* to prove itself. No token, no password. The agent figures it out from the outside. That's why you can't fake it from inside the container.
 
+[NOTE]
+====
+*But can any pod just ask?* Yes, and that is fine. Any pod in the cluster may open the socket and ask. It only ever gets back _its own_ identity, because the agent looks at the caller instead of believing it. Asking is not how you prove anything.
+====
+
+[NOTE]
+====
+*Is this authorization?* No. This note and the next are identity _only_: there are no roles, no scopes and no permissions anywhere in an SVID. "This pod is Hermie" is a different sentence from "Hermie may stop the pump". Authorization starts in note 03, with Keycloak.
+====
+
+== SPIFFE vs SPIRE
+
+* *SPIFFE* = the _standard_ (the spec). It defines the ID format, the SVID formats and the Workload API.
+* *SPIRE* = the _reference implementation_ of that standard: Server {plus} Agent {plus} plugins.
+* *ZTWIM* = Red Hat's operator that installs and runs SPIRE on OpenShift (see note 02).
+
 [[the-full-workflow-from-the-ocp-docs-1025-simplified]]
 == The full workflow (from the OCP docs, 10.2.5, simplified)
 
@@ -183,7 +195,7 @@ For a plain microservice you often don't care. For an *agent* you always do, bec
 |_"this pod is Hermie"_ - which software, bound to pod, namespace and ServiceAccount by attestation
 
 |*Keycloak*
-|_"Hermie, acting for the user `operator`, holding `tool:get++_++plant++_++status`"_ - which user, and what they may do
+|_"Hermie, acting for the user `bob`, holding `tool:get++_++plant++_++status`"_ - which user, and what they may do
 |===
 
 Keycloak is the *bridge between those two*. It accepts a SPIRE-signed SVID as the client's proof instead of a client secret, looks up which realm client that identity maps to, and mints *its own* token naming the user *and* the agent. The useful side effect: everything downstream, the MCP Gateway and Authorino included, only ever has to trust Keycloak. None of them has to learn SPIFFE (notes 05 and 06).
@@ -195,6 +207,11 @@ Back to the passport, and now there are two countries. *Your home country issues
 Not for SPIFFE/SPIRE. It becomes necessary the moment the question stops being _"which workload is this?"_ and becomes _"may this workload do this, for this person?"_. Any OIDC provider plus a policy engine would do; Keycloak is what the lab already runs.
 
 Short version: *SPIRE signs the workload identity. Keycloak signs the user identity and the permissions.*
+
+[NOTE]
+====
+*And who decided all this in advance?* You did, before the pod existed. A `ClusterSPIFFEID` says which pods get which identity (note 02), and the matching Keycloak client is created up front (note 03). Nothing about identity is negotiated at runtime.
+====
 
 == Glossary in 30 seconds
 
