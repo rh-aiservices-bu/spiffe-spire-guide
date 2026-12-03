@@ -1,5 +1,5 @@
-= Interactive Field Guide
-:navtitle: Interactive Field Guide
+= Interactive Learning Guide
+:navtitle: Interactive Learning Guide
 :page-layout: field-guide
 :page-iframe-src: _attachments/spiffe-spire-explained.html
 
