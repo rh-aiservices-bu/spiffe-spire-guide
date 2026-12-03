@@ -20,7 +20,7 @@ Version map (from `sources/openshell-pr-1970.md`):
 
 == The big idea: the sandbox never holds a credential
 
-Module 2 already shows this with `--provider maas` (`content/modules/ROOT/pages/module-02-sandbox-the-agent.adoc:120-127`). The agent gets an *opaque placeholder* in its env. The *supervisor's egress proxy* swaps it for the real key on the way out. Hermie authenticates to the model and never sees the key.
+Module 2 already shows this with `--provider maas` (AgentOps in Action workshop, `module-02-sandbox-the-agent.adoc:120-127`). The agent gets an *opaque placeholder* in its env. The *OpenShell supervisor's egress proxy* swaps it for the real key on the way out. Hermie authenticates to the model and never sees the key.
 
 Dynamic token grants use the same trick, but the real token is no longer a stored secret. The supervisor *mints it on demand* from the sandbox's SPIFFE identity:
 
@@ -34,7 +34,7 @@ ____
 |===
 |Who |Where |Has a SPIFFE identity? |Role
 |*Agent* (Hermie) |inside the sandbox |no (doesn't need one) |Sends plain HTTP to e.g. the MCP Gateway. Holds nothing
-|*Supervisor* {plus} egress proxy |sandbox pod, outside the agent's reach |*yes*, its JWT-SVID from the Workload API socket |Matches traffic to a provider endpoint, fetches/caches the token, injects `Authorization: Bearer`
+|*OpenShell supervisor* (and its egress proxy) |sandbox pod, outside the agent's reach |*yes*, its JWT-SVID from the Workload API socket |Matches traffic to a provider endpoint, fetches/caches the token, injects `Authorization: Bearer`
 |*OpenShell Gateway* |control plane StatefulSet |*yes*, its own X.509 {plus} JWT-SVID |Stores the user's subject token (never handed to the sandbox), does the intermediate exchange, or brokers sandbox SVIDs
 |*SPIRE Agent* |each node |- |Attests supervisor/gateway, hands out SVIDs
 |*Keycloak* |realm token endpoint |- |Accepts the JWT-SVID as client authentication, issues access tokens (RFC 8693 exchange)
@@ -56,6 +56,8 @@ provider_spiffe_workload_api_socket_path = "/spiffe-workload-api/spire-agent.soc
 ----
 
 The supervisor calls `FetchJWTSVID(audience=++<++keycloak realm++>++)`. The SPIRE agent attests the pod (namespace, SA, labels) and returns a JWT-SVID. With ZTWIM, a `ClusterSPIFFEID` matching sandbox pods decides the SPIFFE ID.
+
+The socket is mounted for the *supervisor*, not for the agent. The CSI volume lands on the pod, but only the supervisor process should be able to reach it: an agent that could call `FetchJWTSVID` itself would be holding the sandbox's identity, which is the whole thing this is meant to prevent (Robert). Same reasoning as the Keycloak token, injected at egress and never handed to the agent.
 
 === b) Shared supervisors: the gateway asks SPIRE's Broker API for you (unreleased, PR ++#++4732)
 
@@ -150,6 +152,22 @@ What each party proves:
 * *Gateway* → it's the real OpenShell gateway (its SVID), so only it can turn a user token into an intermediate.
 * *Sandbox* → it's the sandbox the intermediate was minted for (audience = its SPIFFE ID, and it signs with its own SVID).
 * *Agent* → nothing. It can't steal any of it.
+
+=== Why two exchanges, and which token is which
+
+Four tokens are in play, and no single party holds all of them. That is what the extra hop buys:
+
+[cols="1,1,2",options="header"]
+|===
+|Token |Who holds it |Why it exists
+
+|User's OIDC token |the *gateway*, and only the gateway |The human's real login. It never reaches the sandbox, so a compromised agent has nothing to replay
+|Gateway JWT-SVID |the gateway |Proves "I am the real OpenShell gateway". Only it may turn a user token into an intermediate
+|Supervisor JWT-SVID |the supervisor, inside the sandbox pod |Proves "I am this sandbox"
+|Intermediate token |the supervisor |The user's identity, *audience-bound to one sandbox's SPIFFE ID*. Useless to anybody else, which is what makes handing it down safe
+|===
+
+So the supervisor never sees the user's own token, only a derivative minted for itself, and Keycloak checks a SPIRE-signed identity on *both* hops: the gateway's on the first, the sandbox's on the second. A single exchange couldn't do that, because whoever asked would have to hold the user's token *and* be the sandbox at the same time.
 
 That's _exactly_ the shape Robert's design wants (`sub = operator`, `azp = ++<++agent++>++`), done natively by OpenShell instead of a hand-written broker sidecar. One difference: `azp` is the *sandbox's SPIFFE ID*, not a friendly `hermes-agent` client name, so the Authorino CEL check would match a SPIFFE prefix (note 06).
 
