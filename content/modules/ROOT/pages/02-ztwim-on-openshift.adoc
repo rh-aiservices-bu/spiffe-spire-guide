@@ -35,6 +35,27 @@ Create them *in this order* (docs 10.5):
 |- |`ClusterFederatedTrustDomain` |bundle sync |Trust another trust domain (other cluster, other SPIRE)
 |===
 
+=== The trust bundle: why there is a ConfigMap *and* a JWKS
+
+CR 1 sets `bundleConfigMap`, CR 5 publishes a JWKS. Both carry the same thing, so here is which is which.
+
+The *trust bundle* is the public half of the trust domain: the CA certificates that signed the X.509-SVIDs, and the public keys that signed the JWT-SVIDs. It's what a verifier needs in order to check an SVID somebody just handed it. It is *not* a secret - it's meant to be copied around.
+
+ZTWIM publishes it in two shapes, for two different kinds of consumer:
+
+[cols="1,2",options="header"]
+|===
+|Shape |Who it is for
+
+|*ConfigMap `spire-bundle`* (`bundleConfigMap`, CR 1)
+|The in-cluster copy: the trust domain's root certificates, under the key `bundle.crt`. *Created and maintained by the operator*, and immutable once set (docs 10.5.1). Read it when something needs the CA as a plain file - the Vault setup below does exactly that with `oc get cm ... spire-bundle` (docs 10.7.2.4). SPIRE Agents do *not* read it: they receive the bundle from the server as part of node attestation (docs 10.2.5, step 7).
+
+|*JWKS from the `SpireOIDCDiscoveryProvider` Route*
+|Everything that is *not* SPIFFE-aware. Keycloak, Authorino, Vault and Entra all know how to fetch `/.well-known/openid-configuration`, follow `jwks++_++uri` and check a signature. None of them knows what a SPIFFE ID is. Re-publishing the same keys as an ordinary JWKS is the shortcut that lets them verify a JWT-SVID *without SPIFFE or SPIRE being in the picture at all* (Robert).
+|===
+
+Rule of thumb: inside the cluster, or when you need the CA as a file, use the ConfigMap. Outside the cluster, or for an OIDC-only verifier, use the JWKS URL. Federation ships bundles between clusters in that same JWKS format (10.8).
+
 === The SPIRE Controller Manager (the hidden hero)
 
 It runs *inside the spire-server pod* and talks to the server over a private Unix socket. It watches pods and `ClusterSPIFFEID` CRs and creates/updates/deletes SPIRE registration entries. So you never run `spire-server entry create` by hand: you write YAML.
@@ -155,6 +176,11 @@ The docs show the same pattern twice, and it's exactly the pattern Keycloak woul
 . The pod fetches a JWT-SVID with `-audience client` and POSTs it to `/v1/auth/jwt/login` → gets a Vault token.
 
 *Azure Entra ID (10.7.1):* the workload fetches a JWT-SVID with audience `api://AzureADTokenExchange` and Azure trusts the SPIRE issuer as a federated credential. No Azure secret in the cluster.
+
+[NOTE]
+====
+*Entra for the agent case, as of today.* That 10.7.1 pattern is the plain-workload one and it does work: Entra verifies a JWT-SVID like any other federated credential. The *agent* side is further behind. Entra's SPIFFE integration is still being worked on, so the actor/delegation chain that notes 04-06 build on is not there yet (Robert, from Adel), and *Microsoft Entra Agent ID* for Kubernetes is not wired to OpenShell. *Unverified* and worth re-checking, because most customers run Entra rather than Keycloak.
+====
 
 *Pattern:* _SPIRE issues → OIDC Discovery Provider publishes keys → relying party trusts the issuer → the JWT-SVID is exchanged for a local token._ Keycloak is just another relying party (note 05).
 

@@ -85,6 +85,46 @@ They answer *different questions*:
 
 That's why you don't send the JWT-SVID to the MCP Gateway directly. You use it to *authenticate the agent to Keycloak* (instead of a client secret) and get back a Keycloak token that carries both the user (`sub`) and the agent (`azp`). That's note 05.
 
+== The third token: what Keycloak hands back
+
+Two tokens so far: the JWT-SVID, and the one Hermie uses today. The one this whole guide is building towards is a third, the result of the exchange in note 03.
+
+[source,jsonc]
+----
+// PAYLOAD of the FINAL access token. This is the claim SHAPE, not a captured token.
+{
+  "iss": "https://keycloak.example.com/realms/waterplant-user1",  // Keycloak, NOT SPIRE
+  "sub": "8f4c1e2a-...",                 // WHO: the human, the realm user `operator`
+  "azp": "spiffe://apps.cluster-xyz.example.com/openshell/sandbox/<uuid>",
+                                         // WHICH AGENT acted (the sandbox SPIFFE ID)
+  "aud": "mcp-gateway",                  // FOR WHOM: only the MCP Gateway may accept it
+  "exp": 1795601800,                     // realm accessTokenLifespan, not the SVID's 5m
+  "resource_access": {                   // WHAT it may do
+    "plant-api": { "roles": ["tool:get_plant_status"] }
+  }
+}
+----
+
+Read it as a sentence: _"Keycloak says the user `operator`, acting through sandbox `++<++uuid++>++`, may call the MCP Gateway, and holds `tool:get++_++plant++_++status`."_ Who, which software, for whom, and what it may do, in one signed token. That is the token Authorino needs, and the reason the JWT-SVID stops at Keycloak.
+
+=== Two identities is the limit today
+
+`sub` and `azp` are two slots, so this shape carries exactly *two hops*: one human and one agent. A chain of agents does not fit:
+
+....
+user -> orchestrator agent -> sub-agent -> tool      <- nowhere to put the middle one
+....
+
+RFC 8693 has `act` for this: a *nested* actor claim, where each hop wraps the one before it, so a chain of any length fits.
+
+....
+"sub": "operator",
+"act": { "sub": "spiffe://.../orchestrator",
+         "act": { "sub": "spiffe://.../sub-agent" } }
+....
+
+Keycloak's delegation support for `act` arrives in 26.8{plus}, still preview, so for now it's two hops. Note 06 suggests modelling the actor as an ordered list from day one, which makes that switch cheap.
+
 [[x509-svid-for-contrast]]
 == X.509-SVID for contrast
 

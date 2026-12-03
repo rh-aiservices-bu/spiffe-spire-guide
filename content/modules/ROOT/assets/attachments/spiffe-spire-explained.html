@@ -304,7 +304,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <tr><td>How it authenticates</td><td>Possession of a long-lived secret</td><td>Something the workload <i>is</i>: the platform proves it</td></tr>
     <tr><td>When it leaks</td><td>Whoever copies the secret <i>is</i> the workload, until rotation</td><td>JWT-SVID expires in minutes, one audience; X.509 copy useless without the key</td></tr>
     <tr><td>Tell two agents apart</td><td>No: shared client id, every call looks the same</td><td>Yes: each sandbox gets its own SPIFFE ID</td></tr>
-    <tr><td>Audit</td><td><code>grant_type=password</code> as a shared user, no agent in the question</td><td>Every call names the person <i>and</i> the agent</td></tr>
+    <tr><td>Audit</td><td><code>grant_type=password</code> as a shared user, no agent in the question</td><td>A call <i>can</i> name the person and the agent - if you put both in the token (<code>sub</code> + <code>azp</code>, chapter 3). SPIFFE alone names the workload</td></tr>
   </table></div>
   <div class="dummy"><span class="k">Why agents specifically</span><p>Assume the agent <i>will</i> be compromised, not might. People: who can use it? SSO with Keycloak, groups decide the workspace. Agent: which agent is this? Every sandbox gets its own SPIFFE ID, issued by ZTWIM, bound to the pod, can't be copied. On behalf of: a short-lived token names both the user and the sandbox, no credential inside. Nothing to steal, least privilege for minutes, clear accountability for every call.</p></div>
 </section>
@@ -658,11 +658,11 @@ stepper($("#att"), {
 const GRANTS = {
   tx:{
     id:"gtx", label:"OpenShell token exchange sequence",
-    parts:[{id:"ag",label:"Agent",kind:"os"},{id:"sv",label:"Supervisor\n+ egress proxy",kind:"os"},{id:"sp",label:"SPIRE Agent",kind:"spire"},{id:"gw",label:"OpenShell\nGateway",kind:"os"},{id:"kc",label:"Keycloak",kind:"kc"},{id:"mcp",label:"MCP Gateway",kind:"gw"}],
+    parts:[{id:"ag",label:"Agent",kind:"os"},{id:"sv",label:"OpenShell\nsupervisor",kind:"os"},{id:"sp",label:"SPIRE Agent",kind:"spire"},{id:"gw",label:"OpenShell\nGateway",kind:"os"},{id:"kc",label:"Keycloak",kind:"kc"},{id:"mcp",label:"MCP Gateway",kind:"gw"}],
     intro:["token_exchange: the agent acts for a user","Step 0 happened earlier: the human ran <code>openshell provider create --from-oidc-token</code>, so their access token sits on the gateway as <code>user_oidc_token</code>. The sandbox never gets it."],
     outro:"Final token: <code>sub</code> = the user, <code>azp</code> = <code>spiffe://…/sandbox/&lt;uuid&gt;</code>. The agent sent plain HTTP and held nothing. The supervisor caches the token for <code>expires_in</code> minus 30 s, capped at 1 h.",
     steps:[
-      {from:"ag",to:"sv",label:"POST /mcp tools/call (no auth)",title:"Agent sends plain HTTP",note:"Hermie calls the MCP Gateway endpoint. The supervisor's proxy matches it against the provider profile endpoints."},
+      {from:"ag",to:"sv",label:"POST /mcp tools/call (no token)",title:"Agent sends plain HTTP",note:"Hermie calls the MCP Gateway endpoint holding no credential at all - that is the point, not a gap. The supervisor's proxy matches the request against the provider profile endpoints, and the <code>Authorization</code> header is injected at the last step."},
       {from:"sv",to:"sp",label:"FetchJWTSVID",title:"Supervisor gets its SVID",note:"From the Workload API socket (<code>OPENSHELL_PROVIDER_SPIFFE_WORKLOAD_API_SOCKET</code>, default <code>/spiffe-workload-api/spire-agent.sock</code>)."},
       {from:"sv",to:"gw",label:"intermediate token please + SVID",title:"Ask the gateway",note:"gRPC <code>ExchangeProviderSubjectToken</code>. The gateway verifies the SVID's issuer, audience, signature and trust domain, and checks the provider is attached to <b>this</b> sandbox."},
       {from:"gw",to:"kc",label:"exchange user token, aud=sandbox ID",title:"Gateway exchanges the user token",note:"RFC 8693 with <code>subject_token=user_oidc_token</code>, <code>audience</code> = the supervisor's SPIFFE ID, and <code>client_assertion</code> = the <b>gateway's</b> JWT-SVID (<code>jwt-spiffe</code>)."},
@@ -675,11 +675,11 @@ const GRANTS = {
   },
   cc:{
     id:"gcc", label:"OpenShell client credentials sequence",
-    parts:[{id:"ag",label:"Agent",kind:"os"},{id:"sv",label:"Supervisor\n+ egress proxy",kind:"os"},{id:"sp",label:"SPIRE Agent",kind:"spire"},{id:"kc",label:"Keycloak",kind:"kc"},{id:"mcp",label:"MCP Gateway",kind:"gw"}],
+    parts:[{id:"ag",label:"Agent",kind:"os"},{id:"sv",label:"OpenShell\nsupervisor",kind:"os"},{id:"sp",label:"SPIRE Agent",kind:"spire"},{id:"kc",label:"Keycloak",kind:"kc"},{id:"mcp",label:"MCP Gateway",kind:"gw"}],
     intro:["client_credentials: the agent as itself","The default grant. Simple, but the token names only the workload, so you lose \"on behalf of which user\"."],
     outro:"Good for machine-to-machine calls. For our lab it can't answer \"is this agent allowed to act for this operator?\", so token_exchange is the interesting one.",
     steps:[
-      {from:"ag",to:"sv",label:"POST /mcp (no auth)",title:"Agent sends plain HTTP",note:"Same as before: the proxy matches the endpoint."},
+      {from:"ag",to:"sv",label:"POST /mcp (no token)",title:"Agent sends plain HTTP",note:"Same as before: the agent sends nothing, the proxy matches the endpoint."},
       {from:"sv",to:"sp",label:"FetchJWTSVID(aud=realm)",title:"Supervisor gets its SVID",note:"The audience comes from <code>jwt_svid_audience</code>, or is derived from the Keycloak token endpoint path."},
       {from:"sv",to:"kc",label:"client_credentials + client_assertion=SVID",title:"Client authentication",note:"Keycloak's <code>federated-jwt</code> authenticator verifies the SVID against the SPIRE JWKS and maps <code>sub</code> to a client."},
       {from:"kc",to:"sv",label:"access token (azp = SPIFFE client)",title:"Workload-only token",note:"No user in it at all."},

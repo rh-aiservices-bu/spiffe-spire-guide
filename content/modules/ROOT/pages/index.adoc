@@ -16,7 +16,7 @@ IMPORTANT: Not official documentation. Upstream features change fast (OpenShell,
 
 == Chapters
 
-The chapters build on each other: 1-2 set up the concepts, 3-6 walk one token end to end.
+The chapters build on each other: 1-2 set up the concepts, 3-6 walk one token end to end. SPIRE answers _which software is this_, Keycloak answers _for whom, and what may it do_: chapters 1-2 are pure SPIRE, Keycloak only enters in chapter 3.
 
 === Foundations
 

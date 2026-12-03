@@ -93,6 +93,52 @@ The workload sends *nothing* to prove itself. No token, no password. The agent f
 . Agent returns the *workload SVID {plus} trust bundle*. It auto-rotates before expiry.
 . The app presents the SVID to someone else, who verifies it with the trust bundle / JWKS.
 
+== Why Keycloak, if SPIRE already proved who I am?
+
+This is the question everybody asks at exactly this point, so here is the answer before we get to note 05.
+
+=== SPIFFE and SPIRE without Keycloak
+
+Everything above happens with *no Keycloak in the picture*. Nothing on this page needs a realm, a client, a user or an OAuth flow. At the end of it you have one fact, and it is a strong one:
+
+....
+"this pod is spiffe://apps.cluster-xyz.example.com/ns/user1-hermes/sa/hermes-agent"
+....
+
+proven by the platform, not claimed by the pod. That alone is already enough to build on: mTLS between services where each side checks the other's SPIFFE ID, "only pods with this ID may connect to this database", a Vault login with no secret (note 02), federation between two clusters. That is what SPIFFE/SPIRE is _about_: workload identity, and nothing else.
+
+=== What a SPIFFE identity does not say
+
+Two things are missing, and no amount of SPIRE will add them:
+
+* *On behalf of whom?* The SVID names the software. It says nothing about the human who asked for the work.
+* *What may it do?* There are no roles, no scopes, no permissions in an SVID (note 04). It is identity, not authorization.
+
+For a plain microservice you often don't care. For an *agent* you always do, because an agent acts for somebody, and "Hermie may read the plant status" is a different sentence from "this pod is Hermie".
+
+=== What Keycloak does
+
+[cols="1,2",options="header"]
+|===
+|Who signs what |The sentence it can prove
+
+|*SPIRE*
+|_"this pod is Hermie"_ - which software, bound to pod, namespace and ServiceAccount by attestation
+
+|*Keycloak*
+|_"Hermie, acting for the user `operator`, holding `tool:get++_++plant++_++status`"_ - which user, and what they may do
+|===
+
+Keycloak is the *bridge between those two*. It accepts a SPIRE-signed SVID as the client's proof instead of a client secret, looks up which realm client that identity maps to, and mints *its own* token naming the user *and* the agent. The useful side effect: everything downstream, the MCP Gateway and Authorino included, only ever has to trust Keycloak. None of them has to learn SPIFFE (notes 05 and 06).
+
+Back to the passport. SPIRE is the passport office: it looks at you and vouches that you are who you say you are. Keycloak is the border of the country you are trying to enter: it checks that the passport is genuine, and stamps what you are allowed to do while you are there. A real passport on its own does not tell the guard which rooms you may walk into.
+
+=== So is it required?
+
+Not for SPIFFE/SPIRE. It becomes necessary the moment the question stops being _"which workload is this?"_ and becomes _"may this workload do this, for this person?"_. Any OIDC provider plus a policy engine would do; Keycloak is what the lab already runs.
+
+Short version: *SPIRE signs the workload identity. Keycloak signs the user identity and the permissions.*
+
 == Why it matters for agents (AgentOps)
 
 * *No secret to steal*: an agent hijacked by prompt injection can't exfiltrate a long-lived key, because there isn't one. A JWT-SVID lives for 5 minutes and is bound to one audience.
@@ -111,7 +157,7 @@ A plain JWT does not answer the question "which software is this?". It answers "
 |How it authenticates |Possession of a long-lived secret (client secret, API key, signed JWT whose private key sits on disk) |Something the workload *is*: the platform proves it, no secret is held
 |What happens when it leaks |Whoever copies the secret *is* the workload, from anywhere, until rotation |A stolen JWT-SVID expires in minutes and is scoped to one audience; an X.509-SVID copy is useless without the private key
 |Can you tell two agents apart |No: share one client id and every call looks the same |Yes: each sandbox gets its own SPIFFE ID
-|Audit |`grant_type=password` as a shared user, no agent in the question |Every call names the person *and* the agent behind it
+|Audit |`grant_type=password` as a shared user, no agent in the question |A call *can* name the person and the agent - if you put both in the token (`sub` {plus} `azp`, note 03). SPIFFE alone names the workload
 |===
 
 That is the "shared API keys, no audit trail, no way to trace which agent made which call" failure mode. It is the normal state of agent deployments today: API keys in env vars readable by the agent and its subprocesses (one real incident: a coding assistant pushed its OpenAI key to GitHub and the account was compromised), keys on a disk the agent can read, a container that is one boundary for every process inside it, so nobody can tell which program made a call.
@@ -132,7 +178,7 @@ That is the "shared API keys, no audit trail, no way to trace which agent made w
 |Keycloak issues a short-lived token that names both the user and the sandbox. No user credential in the sandbox; API keys are injected at the boundary.
 
 |What you get
-|Nothing to steal (no credential lives in the sandbox, so a hijacked agent has none to leak), least privilege (the agent can do only what its user may do, and only for minutes), clear accountability (every call names the person and the agent behind it).
+|Nothing to steal (no credential lives in the sandbox, so a hijacked agent has none to leak), least privilege (the agent can do only what its user may do, and only for minutes), clear accountability (every call names the person and the agent behind it, because the exchanged token carries both - you build that, SPIFFE does not hand it to you, see note 03).
 
 |The premise
 |Start from the assumption that the agent *will* be compromised, not might. The question is whether your stack limits the impact when it does. A pod needs an identity that survives that assumption: short-lived, platform-proven, and useless once copied.
@@ -145,5 +191,5 @@ That is the "shared API keys, no audit trail, no way to trace which agent made w
 * *Workload API*: local socket where workloads get their SVIDs. No auth needed, the agent attests the caller.
 * *Selectors*: attributes used to match a workload (`k8s:ns:foo`, `k8s:sa:bar`).
 * *Registration entry*: SPIFFE ID {plus} selectors {plus} parent (which agent can issue it).
-* *Trust bundle*: CA certs (X.509) and public keys (JWT) to verify SVIDs from a trust domain.
+* *Trust bundle*: CA certs (X.509) and public keys (JWT) to verify SVIDs from a trust domain. Published two ways, see note 02.
 * *Federation*: exchanging bundles so two trust domains can verify each other.

@@ -185,7 +185,7 @@ def c_ztwim():
     d.box(480, 380, 330, 90, "DaemonSet spire-agent", "spire", 17, sub="1 per node")
     d.box(850, 380, 330, 90, "DaemonSet spire-spiffe-csi-driver", "spire", 15,
           sub="mounts the agent socket")
-    d.box(480, 520, 330, 80, "ConfigMap spire-bundle", "spire", 16, sub="trust bundle (CA certs)")
+    d.box(480, 520, 330, 80, "ConfigMap spire-bundle", "spire", 16, sub="trust bundle: CA certs\n+ JWT keys")
     d.arrow(645, 380, 645, 332, both=True, color=C["spire"][0])
     d.arrow(812, 425, 848, 425, both=True, color=C["spire"][0])
     d.arrow(645, 330, 645, 518, color=C["spire"][0], dashed=True)
@@ -221,7 +221,7 @@ def e_end_to_end():
     d.text(40, 10, "OpenShell sandbox -> supervisor -> gateway -> Keycloak -> MCP Gateway (target, OpenShell >= v0.0.113)", 24)
     d.frame(20, 70, 520, 560, "Sandbox pod (OpenShell)", "os")
     d.box(50, 120, 220, 110, "Agent (Hermie)", "os", 18, sub="sees only a\nplaceholder")
-    d.box(300, 120, 210, 110, "Supervisor\n+ egress proxy", "os", 16, sub="swaps placeholder\nfor real token")
+    d.box(300, 120, 210, 110, "OpenShell\nsupervisor", "os", 16, sub="egress proxy: swaps\nplaceholder for real token")
     d.box(300, 300, 210, 80, "Workload API\nsocket (CSI)", "spire", 15)
     d.arrow(405, 300, 405, 232, "1. FetchJWTSVID", C["spire"][0], lx=410, ly=250)
     d.box(50, 300, 220, 80, "SPIRE Agent\n(node)", "spire", 16)
