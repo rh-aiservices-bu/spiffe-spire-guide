@@ -307,6 +307,20 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <tr><td>Audit</td><td><code>grant_type=password</code> as a shared user, no agent in the question</td><td>A call <i>can</i> name the person and the agent - if you put both in the token (<code>sub</code> + <code>azp</code>, chapter 3). SPIFFE alone names the workload</td></tr>
   </table></div>
   <div class="dummy"><span class="k">Why agents specifically</span><p>Assume the agent <i>will</i> be compromised, not might. People: who can use it? SSO with Keycloak, groups decide the workspace. Agent: which agent is this? Every sandbox gets its own SPIFFE ID, issued by ZTWIM, bound to the pod, can't be copied. On behalf of: a short-lived token names both the user and the sandbox, no credential inside. Nothing to steal, least privilege for minutes, clear accountability for every call.</p></div>
+  <h3>Why Keycloak, if SPIRE already proved who I am?</h3>
+  <div class="prose">
+    <p>Everything above happens with <b>no Keycloak anywhere</b>. No realm, no client, no user, no OAuth flow. At the end you hold one fact, and it is a strong one: <i>this pod is <code>spiffe://&hellip;/ns/user1-hermes/sa/hermes-agent</code></i>, proven by the platform instead of claimed by the pod. That is what SPIFFE is <i>about</i>, and it is already enough to build on: mTLS where each side checks the other's SPIFFE ID, "only pods with this ID may reach this database", a Vault login with no secret, federation between clusters.</p>
+    <p>Two things it will never tell you. <b>On behalf of whom?</b> The SVID names the software, not the human who asked. <b>What may it do?</b> There are no roles and no scopes in an SVID, it is identity and not authorization. For a plain microservice you often don't care. For an agent you always do, because an agent acts for somebody, and "Hermie may read the plant status" is a different sentence from "this pod is Hermie".</p>
+  </div>
+  <div class="tw"><table>
+    <tr><th>Who signs</th><th>The sentence it can prove</th></tr>
+    <tr><td><b>SPIRE</b></td><td>"this pod is Hermie" - which software, bound to pod, namespace and ServiceAccount by attestation</td></tr>
+    <tr><td><b>Keycloak</b></td><td>"Hermie, acting for the user <code>operator</code>, holding <code>tool:get_plant_status</code>" - which user, and what they may do</td></tr>
+  </table></div>
+  <div class="prose"><p>Keycloak is the <b>bridge between those two</b>. It takes a SPIRE-signed SVID as the client's proof instead of a client secret, looks up which realm client that identity maps to, and mints <i>its own</i> token naming the user <b>and</b> the agent. Side effect worth having: everything downstream, MCP Gateway and Authorino included, only ever has to trust Keycloak. None of them has to learn SPIFFE.</p></div>
+  <div class="dummy"><span class="k">Back to the passport</span><p>SPIRE is the passport office: it looks at you and vouches that you are who you say you are. Keycloak is the border of the country you are trying to enter: it checks the passport is genuine, and stamps what you are allowed to do while you are there. A real passport on its own does not tell the guard which rooms you may walk into.</p></div>
+  <div class="prose"><p>So is it required? <b>Not for SPIFFE/SPIRE.</b> It becomes necessary the moment the question stops being <i>"which workload is this?"</i> and becomes <i>"may this workload do this, for this person?"</i>. Any OIDC provider plus a policy engine would do; Keycloak is what the lab already runs. Short version: <b>SPIRE signs the workload identity, Keycloak signs the user identity and the permissions.</b></p></div>
+
 </section>
 
 <!-- ============ 2 ============ -->
@@ -339,8 +353,18 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <figcaption>Copied from OCP 4.19 Security and compliance, chapter 10, except <code>ClusterSPIFFEID</code>, which uses the upstream Controller Manager CRD shape.</figcaption>
   </figure>
 
+  <h3>The trust bundle: a ConfigMap <i>and</i> a JWKS</h3>
+  <div class="prose"><p>CR 1 sets <code>bundleConfigMap</code>, CR 5 publishes a JWKS. Same material both times: the <b>public</b> half of the trust domain, the CA certs that signed the X.509-SVIDs and the public keys that signed the JWT-SVIDs. Not a secret, it is meant to be copied around.</p></div>
+  <div class="tw"><table>
+    <tr><th>Shape</th><th>Who it is for</th></tr>
+    <tr><td>ConfigMap <code>spire-bundle</code></td><td>The in-cluster copy, root certs under <code>bundle.crt</code>. Created and maintained by the operator, immutable once set. Read it when something needs the CA as a plain file, the way the Vault setup below does with <code>oc get cm &hellip; spire-bundle</code>. SPIRE Agents do <b>not</b> read it: they receive the bundle from the server during node attestation</td></tr>
+    <tr><td>JWKS from the <code>SpireOIDCDiscoveryProvider</code> Route</td><td>Everything that is <b>not</b> SPIFFE-aware. Keycloak, Authorino, Vault and Entra all know how to fetch <code>/.well-known/openid-configuration</code>, follow <code>jwks_uri</code> and check a signature. None of them knows what a SPIFFE ID is</td></tr>
+  </table></div>
+  <div class="dummy"><span class="k">Why both exist</span><p>Re-publishing the same keys as an ordinary JWKS is the shortcut that lets a plain OIDC verifier check a JWT-SVID <b>without SPIFFE or SPIRE being in the picture at all</b>. Rule of thumb: in-cluster, or when you need the CA as a file, use the ConfigMap. Outside the cluster, or an OIDC-only verifier, use the JWKS URL.</p></div>
+
   <h3>The OIDC bridge, same pattern every time</h3>
   <div class="prose"><p>The docs show it with Vault (<code>vault write auth/jwt/config oidc_discovery_url=…</code>, role bound to <code>sub: spiffe://…/ns/demo/sa/client</code>) and with Azure Entra (audience <code>api://AzureADTokenExchange</code>). Keycloak is just one more relying party: <b>SPIRE issues → OIDC provider publishes keys → relying party trusts the issuer → SVID is exchanged for a local token.</b></p></div>
+  <div class="dummy"><span class="k">Entra, for the agent case</span><p>That pattern is the plain-workload one and it does work: Entra verifies a JWT-SVID like any other federated credential. The <b>agent</b> side is further behind. Entra's SPIFFE integration is still being worked on, so the actor chain in chapters 4 to 6 is not there yet (Robert, from Adel), and <b>Microsoft Entra Agent ID</b> for Kubernetes is not wired to OpenShell. Unverified, and worth re-checking, because most customers run Entra rather than Keycloak.</p></div>
 </section>
 
 <!-- ============ 3 ============ -->
@@ -382,6 +406,17 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <tr><td>Sandbox supervisor</td><td>it's the sandbox the intermediate token was minted for</td><td>its JWT-SVID (intermediate <code>aud</code> = its SPIFFE ID)</td></tr>
     <tr><td>Agent</td><td>nothing, and it can't steal anything</td><td>an opaque placeholder</td></tr>
   </table></div>
+
+  <h3>Why two exchanges, and which token is which</h3>
+  <div class="prose"><p>Four tokens are in play, and no single party holds all of them. That is what the extra hop buys.</p></div>
+  <div class="tw"><table>
+    <tr><th>Token</th><th>Who holds it</th><th>Why it exists</th></tr>
+    <tr><td>User's OIDC token</td><td>the <b>gateway</b>, and only the gateway</td><td>The human's real login. It never reaches the sandbox, so a compromised agent has nothing to replay</td></tr>
+    <tr><td>Gateway JWT-SVID</td><td>the gateway</td><td>Proves "I am the real OpenShell gateway". Only it may turn a user token into an intermediate</td></tr>
+    <tr><td>Supervisor JWT-SVID</td><td>the supervisor, inside the sandbox pod</td><td>Proves "I am this sandbox"</td></tr>
+    <tr><td>Intermediate token</td><td>the supervisor</td><td>The user's identity, <b>audience-bound to one sandbox's SPIFFE ID</b>. Useless to anybody else, which is what makes handing it down safe</td></tr>
+  </table></div>
+  <div class="dummy"><span class="k">Why not a single exchange</span><p>The supervisor never sees the user's own token, only a derivative minted for itself, and Keycloak checks a SPIRE-signed identity on <b>both</b> hops: the gateway's on the first, the sandbox's on the second. One exchange couldn't do that, because whoever asked would have to hold the user's token <i>and</i> be the sandbox at the same time.</p></div>
 </section>
 
 <!-- ============ 4 ============ -->
@@ -409,6 +444,33 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <tr><td>Obtained by</td><td>password grant as <code>operator</code>, password in env vars</td><td>attestation, no secret</td></tr>
     <tr><td>Lifetime</td><td>1800 s</td><td>300 s</td></tr>
   </table></div>
+
+  <h3>The third token: what Keycloak hands back</h3>
+  <div class="prose"><p>Two tokens so far. The one this whole guide is building towards is a third: what comes back from the exchange in chapter 3.</p></div>
+  <figure>
+    <pre><code>// PAYLOAD of the FINAL access token. This is the claim SHAPE, not a captured token.
+{
+  "iss": "https://keycloak.example.com/realms/waterplant-user1",  // Keycloak, NOT SPIRE
+  "sub": "8f4c1e2a-...",                 // WHO: the human, the realm user `operator`
+  "azp": "spiffe://apps.cluster-xyz.example.com/openshell/sandbox/&lt;uuid&gt;",
+                                         // WHICH AGENT acted (the sandbox SPIFFE ID)
+  "aud": "mcp-gateway",                  // FOR WHOM: only the MCP Gateway may accept it
+  "exp": 1795601800,                     // realm accessTokenLifespan, not the SVID's 5m
+  "resource_access": {                   // WHAT it may do
+    "plant-api": { "roles": ["tool:get_plant_status"] }
+  }
+}</code></pre>
+    <figcaption>Read it as a sentence: the user <code>operator</code>, acting through sandbox <code>&lt;uuid&gt;</code>, may call the MCP Gateway and holds <code>tool:get_plant_status</code>. Who, which software, for whom, and what it may do, in one signed token. That is the token Authorino needs, and the reason the JWT-SVID stops at Keycloak.</figcaption>
+  </figure>
+
+  <h3>Two identities is the limit today</h3>
+  <div class="prose"><p><code>sub</code> and <code>azp</code> are two slots, so this shape carries exactly <b>two hops</b>: one human and one agent. A chain of agents does not fit, there is nowhere to put the middle one. RFC 8693 has <code>act</code> for that: a <b>nested</b> actor claim, where each hop wraps the one before it, so a chain of any length fits.</p></div>
+  <figure>
+    <pre><code>"sub": "operator",
+"act": { "sub": "spiffe://.../orchestrator",
+         "act": { "sub": "spiffe://.../sub-agent" } }</code></pre>
+    <figcaption>Keycloak's delegation support for <code>act</code> arrives in 26.8+, still preview, so for now it is two hops. Chapter 6 suggests modelling the actor as an ordered list from day one, which makes that switch cheap.</figcaption>
+  </figure>
 </section>
 
 <!-- ============ 5 ============ -->
