@@ -367,6 +367,8 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     </figcaption>
   </figure>
 
+  <div class="dummy"><span class="k">Click through it</span><p>There is an interactive version of the same analogy: <a href="https://rh-aiservices-bu.github.io/agent-passport-adventure" target="_blank" rel="noopener">An Agent and the Very Important Passport</a>. Same story in 21 animated steps, nice if you prefer to click through it.</p></div>
+
   <div class="prose"><p>Every piece of that story has a name. Each card below is the same thing three times: <b>the passport version</b>, <b>what SPIFFE calls it</b>, and <b>what it is on OpenShift</b>.</p></div>
   <div class="analogy">
     <div class="an"><span class="real">Your home country, which issues your passport</span><span class="tech">Trust domain</span><span class="ocp">apps.cluster-xyz.example.com</span></div>
@@ -465,7 +467,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <p>ZTWIM is a supported operator that runs SPIRE for you. You don't run Helm. You create a handful of custom resources, all named <code>cluster</code>, and the operator reconciles everything in <code>zero-trust-workload-identity-manager</code>. Package <code>openshift-zero-trust-workload-identity-manager</code>, channel <code>stable-v1</code>.</p>
   </div>
   <div class="status">
-    <div class="st today"><div class="h">Our cluster <span class="pill bad">not installed</span></div><p>v1.1.3 is in the <code>redhat-operators</code> catalog. <code>oc get crd | grep -i spire</code> returns nothing (Robert, verified 2026-11-19).</p></div>
+    <div class="st today"><div class="h">Our cluster <span class="pill bad">not installed</span></div><p>v1.1.3 is in the <code>redhat-operators</code> catalog. <code>oc get crd | grep -i spire</code> returns nothing (verified 2026-11-19).</p></div>
     <div class="st target"><div class="h">Known to work <span class="pill ok">tested upstream</span></div><p>OpenShell token exchange tested on ROSA 4.21 with ZTWIM v1.1.0 (PR #1970 review, with small <code>ClusterSPIFFEID</code> tweaks).</p></div>
   </div>
   <h3>The resources, in the order the docs require</h3>
@@ -475,7 +477,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
     <div class="cr"><span class="o">3</span><span class="k">SpireAgent</span><span class="d">DaemonSet. <code>k8sPSATEnabled</code> node attestation, <code>k8sEnabled</code> workload attestation.</span></div>
     <div class="cr"><span class="o">4</span><span class="k">SpiffeCSIDriver</span><span class="d">DaemonSet that mounts the agent socket into pods via an inline <code>csi.spiffe.io</code> volume.</span></div>
     <div class="cr"><span class="o">5</span><span class="k">SpireOIDCDiscoveryProvider</span><span class="d">Deployment + Route. Publishes the JWKS so Keycloak, Vault, Entra or Authorino can verify JWT-SVIDs.</span></div>
-    <div class="cr"><span class="o">+</span><span class="k">ClusterSPIFFEID</span><span class="d">Which pods get which SPIFFE ID. Robert calls it the <b>Agent Registry</b>.</span></div>
+    <div class="cr"><span class="o">+</span><span class="k">ClusterSPIFFEID</span><span class="d">Which pods get which SPIFFE ID. Also called the <b>Agent Registry</b>.</span></div>
     <div class="cr"><span class="o">+</span><span class="k">ClusterFederatedTrustDomain</span><span class="d">Trust another domain. Can't be turned off once enabled.</span></div>
   </div>
   <div class="dummy"><span class="k">Three values must line up</span>
@@ -498,7 +500,7 @@ button[aria-pressed="true"]{background:var(--sunk); border-color:var(--accent); 
 
   <h3>The OIDC bridge, same pattern every time</h3>
   <div class="prose"><p>The docs show it with Vault (<code>vault write auth/jwt/config oidc_discovery_url=…</code>, role bound to <code>sub: spiffe://…/ns/demo/sa/client</code>) and with Azure Entra (audience <code>api://AzureADTokenExchange</code>). Keycloak is just one more relying party: <b>SPIRE issues → OIDC provider publishes keys → relying party trusts the issuer → SVID is exchanged for a local token.</b></p></div>
-  <div class="dummy"><span class="k">Entra, for the agent case</span><p>That pattern is the plain-workload one and it does work: Entra verifies a JWT-SVID like any other federated credential. The <b>agent</b> side is further behind. Entra's SPIFFE integration is still being worked on, so the actor chain in chapters 4 to 6 is not there yet (Robert, from Adel), and <b>Microsoft Entra Agent ID</b> for Kubernetes is not wired to OpenShell. Unverified, and worth re-checking, because most customers run Entra rather than Keycloak.</p></div>
+  <div class="dummy"><span class="k">Entra, for the agent case</span><p>That pattern is the plain-workload one and it does work: Entra verifies a JWT-SVID like any other federated credential. The <b>agent</b> side is further behind. Entra's SPIFFE integration is still being worked on, so the actor chain in chapters 4 to 6 is not there yet, and <b>Microsoft Entra Agent ID</b> for Kubernetes is not wired to OpenShell. Unverified, and worth re-checking, because most customers run Entra rather than Keycloak.</p></div>
 </section>
 
 <!-- ============ 3 ============ -->
@@ -720,7 +722,7 @@ client_assertion=&lt;JWT-SVID, aud=https://&lt;kc&gt;/realms/waterplant-user1&gt
 
 <!-- ============ 7 ============ -->
 <section id="lab">
-  <div class="eyebrow">Chapter 7 · from the repo (main, pulled 2026-11-20) and Robert's notes</div>
+  <div class="eyebrow">Chapter 7 · from the repo (main, pulled 2026-11-20) and the design note</div>
   <h2>Our lab: today vs target</h2>
   <div class="cols2">
     <div class="status" style="grid-template-columns:minmax(0,1fr)">
@@ -745,7 +747,7 @@ client_assertion=&lt;JWT-SVID, aud=https://&lt;kc&gt;/realms/waterplant-user1&gt
     <li><a href="https://github.com/keycloak/keycloak/issues/41907" target="_blank" rel="noopener">Keycloak #41907</a> → epic #42634, follow-up #46977</li>
     <li><a href="https://github.com/NVIDIA/OpenShell/pull/1970" target="_blank" rel="noopener">OpenShell PR #1970</a> · <a href="https://docs.nvidia.com/openshell/v0.0.116/sandboxes/providers-v2#dynamic-token-grants" target="_blank" rel="noopener">dynamic token grants</a> · <a href="https://docs.nvidia.com/openshell/dev/how-it-works/gateways/configuration#sandbox-identity-through-the-spiffe-broker-api" target="_blank" rel="noopener">SPIFFE broker config</a></li>
     <li><a href="https://skycloak.io/blog/workload-identity-federation-spiffe-jwt-svid-keycloak/" target="_blank" rel="noopener">Skycloak · JWT-SVID and Keycloak</a> · <a href="https://blog.christianposta.com/authenticating-mcp-oauth-clients-with-spiffe/" target="_blank" rel="noopener">Christian Posta · MCP OAuth clients with SPIFFE</a></li>
-    <li><a href="https://github.com/rhpds/agentops-in-action-workshop/blob/spiffe-spire/docs/agent-identity/design-note.md" target="_blank" rel="noopener">Robert's agent identity design note</a> (spiffe-spire branch)</li>
+    <li><a href="https://github.com/rhpds/agentops-in-action-workshop/blob/spiffe-spire/docs/agent-identity/design-note.md" target="_blank" rel="noopener">Agent identity design note</a> (spiffe-spire branch)</li>
     <li><a href="https://docs.kuadrant.io/1.4.x/kuadrant-operator/examples/otel/" target="_blank" rel="noopener">Kuadrant OpenTelemetry</a></li>
   </ul>
 </footer>
@@ -865,7 +867,7 @@ const GRANTS = {
       {from:"kc",to:"gw",label:"intermediate (sub=user, aud=sandbox)",title:"Intermediate token",note:"Bound to this sandbox by its audience. Useless to anybody else."},
       {from:"gw",to:"sv",label:"intermediate token",title:"Back to the supervisor",note:"Still outside the agent's reach."},
       {from:"sv",to:"kc",label:"exchange again, own SVID, aud=mcp-gateway",title:"Supervisor exchanges",note:"<code>subject_token</code> = the intermediate token, <code>client_assertion</code> = the <b>supervisor's</b> JWT-SVID, final <code>audience</code> from the profile."},
-      {from:"kc",to:"sv",label:"final: sub=user, azp=sandbox SPIFFE ID",title:"Final token",note:"Names who (the user) and which software (the sandbox) in one signed token. That's Robert's target shape, done natively."},
+      {from:"kc",to:"sv",label:"final: sub=user, azp=sandbox SPIFFE ID",title:"Final token",note:"Names who (the user) and which software (the sandbox) in one signed token. That's the target shape, done natively."},
       {from:"sv",to:"mcp",label:"tools/call + Authorization: Bearer",title:"Injected at egress",note:"Authorino validates the realm token, checks <code>tool:X</code> in the roles, and can check <code>azp</code> (chapter 6)."}
     ]
   },

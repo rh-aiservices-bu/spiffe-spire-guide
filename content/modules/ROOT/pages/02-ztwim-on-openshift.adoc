@@ -11,7 +11,7 @@ image::ztwim-crds.svg[ZTWIM resources and what they run,link=self]
 A Red Hat supported *operator that runs SPIRE for you* on OpenShift. You don't install SPIRE with Helm, you create a handful of CRs (all named `cluster`), and the operator deploys and reconciles everything in the `zero-trust-workload-identity-manager` namespace.
 
 * Package: `openshift-zero-trust-workload-identity-manager`, channel `stable-v1`
-* In our lab cluster catalog: *v1.1.3, available, NOT installed* (Robert, verified 2026-11-19)
+* In our lab cluster catalog: *v1.1.3, available, NOT installed* (verified 2026-11-19)
 * The 4.19 docs cover releases 0.1.0 → 1.0.4
 
 == The CRDs and what each one does
@@ -26,7 +26,7 @@ Create them *in this order* (docs 10.5):
 |3 |`SpireAgent` |DaemonSet `spire-agent` |One per node. `nodeAttestor.k8sPSATEnabled`, `workloadAttestors.k8sEnabled`, socket dir `/run/spire/agent-sockets`
 |4 |`SpiffeCSIDriver` |DaemonSet `spire-spiffe-csi-driver` |Mounts the agent socket into pods via an inline `csi.spiffe.io` volume. `agentSocketPath` must equal the agent's `socketPath`
 |5 |`SpireOIDCDiscoveryProvider` |Deployment `spire-spiffe-oidc-discovery-provider` {plus} Route |Publishes `/.well-known/openid-configuration` and the *JWKS* so non-SPIFFE systems (Keycloak, Vault, Azure Entra, Authorino) can verify JWT-SVIDs. `jwtIssuer` must equal the server's
-|- |`ClusterSPIFFEID` |registration entries |"Which pods get which SPIFFE ID". Read by the Controller Manager. Robert calls it the *Agent Registry*
+|- |`ClusterSPIFFEID` |registration entries |"Which pods get which SPIFFE ID". Read by the Controller Manager. Also called the *Agent Registry*
 |- |`ClusterFederatedTrustDomain` |bundle sync |Trust another trust domain (other cluster, other SPIRE)
 |===
 
@@ -46,7 +46,7 @@ ZTWIM publishes it in two shapes, for two different kinds of consumer:
 |The in-cluster copy: the trust domain's root certificates, under the key `bundle.crt`. *Created and maintained by the operator*, and immutable once set (docs 10.5.1). Read it when something needs the CA as a plain file - the Vault setup below does exactly that with `oc get cm ... spire-bundle` (docs 10.7.2.4). SPIRE Agents do *not* read it: they receive the bundle from the server as part of node attestation (docs 10.2.5, step 7).
 
 |*JWKS from the `SpireOIDCDiscoveryProvider` Route*
-|Everything that is *not* SPIFFE-aware. Keycloak, Authorino, Vault and Entra all know how to fetch `/.well-known/openid-configuration`, follow `jwks++_++uri` and check a signature. None of them knows what a SPIFFE ID is. Re-publishing the same keys as an ordinary JWKS is the shortcut that lets them verify a JWT-SVID *without SPIFFE or SPIRE being in the picture at all* (Robert).
+|Everything that is *not* SPIFFE-aware. Keycloak, Authorino, Vault and Entra all know how to fetch `/.well-known/openid-configuration`, follow `jwks++_++uri` and check a signature. None of them knows what a SPIFFE ID is. Re-publishing the same keys as an ordinary JWKS is the shortcut that lets them verify a JWT-SVID *without SPIFFE or SPIRE being in the picture at all*.
 |===
 
 Rule of thumb: inside the cluster, or when you need the CA as a file, use the ConfigMap. Outside the cluster, or for an OIDC-only verifier, use the JWKS URL. Federation ships bundles between clusters in that same JWKS format (10.8).
@@ -174,7 +174,7 @@ The docs show the same pattern twice, and it's exactly the pattern Keycloak woul
 
 [NOTE]
 ====
-*Entra for the agent case, as of today.* That 10.7.1 pattern is the plain-workload one and it does work: Entra verifies a JWT-SVID like any other federated credential. The *agent* side is further behind. Entra's SPIFFE integration is still being worked on, so the actor/delegation chain that notes 04-06 build on is not there yet (Robert, from Adel), and *Microsoft Entra Agent ID* for Kubernetes is not wired to OpenShell. *Unverified* and worth re-checking, because most customers run Entra rather than Keycloak.
+*Entra for the agent case, as of today.* That 10.7.1 pattern is the plain-workload one and it does work: Entra verifies a JWT-SVID like any other federated credential. The *agent* side is further behind. Entra's SPIFFE integration is still being worked on, so the actor/delegation chain that notes 04-06 build on is not there yet, and *Microsoft Entra Agent ID* for Kubernetes is not wired to OpenShell. *Unverified* and worth re-checking, because most customers run Entra rather than Keycloak.
 ====
 
 *Pattern:* _SPIRE issues → OIDC Discovery Provider publishes keys → relying party trusts the issuer → the JWT-SVID is exchanged for a local token._ Keycloak is just another relying party (note 05).
@@ -200,6 +200,6 @@ The docs show the same pattern twice, and it's exactly the pattern Keycloak woul
 
 == Sources
 
-link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1-10.8), link:{repo-url}/blob/main/sources/ztwim-product-page.md[sources/ztwim-product-page.md^], link:{repo-url}/blob/main/sources/robert-design-note/05-spiffe-and-ztwim.md[sources/robert-design-note/05-spiffe-and-ztwim.md^].
+link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1-10.8), link:{repo-url}/blob/main/sources/ztwim-product-page.md[sources/ztwim-product-page.md^], link:{repo-url}/blob/main/sources/agent-identity-design-note/05-spiffe-and-ztwim.md[sources/agent-identity-design-note/05-spiffe-and-ztwim.md^].
 
 link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]

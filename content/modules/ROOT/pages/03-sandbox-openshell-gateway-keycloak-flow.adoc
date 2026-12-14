@@ -6,7 +6,7 @@ The whole point, in one note: the sandbox never holds a credential. Step by step
 .OpenShell sandbox to MCP Gateway, end to end
 image::sandbox-to-mcp.svg[OpenShell sandbox to MCP Gateway, end to end,link=self]
 
-*Status flag:* everything below about `token++_++grant` and the SPIFFE broker is what the *upstream OpenShell docs* describe. *Our lab runs chart 0.0.92 and CLI `openshell-cli:0.1` (`automation/gitops/tenant-openshell/values.yaml:8,61`), whose provider profiles are static-credential only.* Robert verified that live. To use any of this, OpenShell needs an upgrade.
+*Status flag:* everything below about `token++_++grant` and the SPIFFE broker is what the *upstream OpenShell docs* describe. *Our lab runs chart 0.0.92 and CLI `openshell-cli:0.1` (`automation/gitops/tenant-openshell/values.yaml:8,61`), whose provider profiles are static-credential only.* That was verified live. To use any of this, OpenShell needs an upgrade.
 
 Version map (from `sources/openshell-pr-1970.md`):
 
@@ -52,7 +52,7 @@ provider_spiffe_workload_api_socket_path = "/spiffe-workload-api/spire-agent.soc
 
 The supervisor calls `FetchJWTSVID(audience=++<++keycloak realm++>++)`. The SPIRE agent attests the pod (namespace, SA, labels) and returns a JWT-SVID. With ZTWIM, a `ClusterSPIFFEID` matching sandbox pods decides the SPIFFE ID.
 
-The socket is mounted for the *supervisor*, not for the agent. The CSI volume lands on the pod, but only the supervisor process should be able to reach it: an agent that could call `FetchJWTSVID` itself would be holding the sandbox's identity, which is the whole thing this is meant to prevent (Robert). Same reasoning as the Keycloak token, injected at egress and never handed to the agent.
+The socket is mounted for the *supervisor*, not for the agent. The CSI volume lands on the pod, but only the supervisor process should be able to reach it: an agent that could call `FetchJWTSVID` itself would be holding the sandbox's identity, which is the whole thing this is meant to prevent. Same reasoning as the Keycloak token, injected at egress and never handed to the agent.
 
 === b) Shared supervisors: the gateway asks SPIRE's Broker API for you (unreleased, PR ++#++4732)
 
@@ -164,9 +164,9 @@ Four tokens are in play, and no single party holds all of them. That is what the
 
 So the supervisor never sees the user's own token, only a derivative minted for itself, and Keycloak checks a SPIRE-signed identity on *both* hops: the gateway's on the first, the sandbox's on the second. A single exchange couldn't do that, because whoever asked would have to hold the user's token *and* be the sandbox at the same time.
 
-That's _exactly_ the shape Robert's design wants (`sub = bob`, `azp = ++<++agent++>++`), done natively by OpenShell instead of a hand-written broker sidecar. One difference: `azp` is the *sandbox's SPIFFE ID*, not a friendly `hermes-agent` client name, so the Authorino CEL check would match a SPIFFE prefix (note 06).
+That's _exactly_ the shape the design note wants (`sub = bob`, `azp = ++<++agent++>++`), done natively by OpenShell instead of a hand-written broker sidecar. One difference: `azp` is the *sandbox's SPIFFE ID*, not a friendly `hermes-agent` client name, so the Authorino CEL check would match a SPIFFE prefix (note 06).
 
-In the Helm chart (++>++= v0.0.113), `server.providerTokenGrants.spiffe.enabled` {plus} `workloadApiSocketPath` mount the `csi.spiffe.io` socket into *both* gateway and sandbox pods (env `OPENSHELL++_++GATEWAY++_++SPIFFE++_++WORKLOAD++_++API++_++SOCKET` / `OPENSHELL++_++PROVIDER++_++SPIFFE++_++WORKLOAD++_++API++_++SOCKET`). On chart 0.0.92 the same key renders a single config line and mounts nothing (Robert). Newer main moves the sandbox socket to `gatewayConfig.openshell.drivers.kubernetes.provider++_++spiffe++_++workload++_++api++_++socket++_++path`.
+In the Helm chart (++>++= v0.0.113), `server.providerTokenGrants.spiffe.enabled` {plus} `workloadApiSocketPath` mount the `csi.spiffe.io` socket into *both* gateway and sandbox pods (env `OPENSHELL++_++GATEWAY++_++SPIFFE++_++WORKLOAD++_++API++_++SOCKET` / `OPENSHELL++_++PROVIDER++_++SPIFFE++_++WORKLOAD++_++API++_++SOCKET`). On chart 0.0.92 the same key renders a single config line and mounts nothing. Newer main moves the sandbox socket to `gatewayConfig.openshell.drivers.kubernetes.provider++_++spiffe++_++workload++_++api++_++socket++_++path`.
 
 A security review on PR ++#++1970 (GATOR-e577e093-01) caught the raw user OIDC token leaking into the sandbox. It was fixed before merge, and the subject token is now gateway-only.
 
@@ -175,7 +175,7 @@ A security review on PR ++#++1970 (GATOR-e577e093-01) caught the raw user OIDC t
 [arabic]
 . A way to accept a *JWT-SVID as client authentication* with `client++_++assertion++_++type=...:jwt-spiffe` (IETF `draft-ietf-oauth-spiffe-client-auth`). Keycloak has it: a `spiffe` identity provider {plus} the `federated-jwt` client authenticator. *Preview since 26.4* (`--feature-spiffe=enabled`), still preview in 26.8.2. Details in note 05.
 . A client per SPIFFE identity (gateway, each sandbox or a prefix), trusting the SPIRE issuer/JWKS.
-. *Standard Token Exchange V2* enabled, and the exchange permitted for those clients (Robert: advertised on our realm, RHBK 26.4.18). Remember the audience rule: the requesting client must be the subject token's `azp` or be in its `aud`.
+. *Standard Token Exchange V2* enabled, and the exchange permitted for those clients (advertised on our realm, RHBK 26.4.18). Remember the audience rule: the requesting client must be the subject token's `azp` or be in its `aud`.
 
 [[today-in-our-repo--with-openshell-token-grants]]
 == Today in our repo → with OpenShell token grants
@@ -188,11 +188,11 @@ A security review on PR ++#++1970 (GATOR-e577e093-01) caught the raw user OIDC t
 |Where the token lives |`$HERMES++_++HOME/mcp-tokens/gateway.json`, readable by the agent |supervisor cache, injected at egress. *Agent never sees it*
 |Client |shared public `mcp-gateway` |gateway/sandbox SPIFFE clients, exchange → `sub=user`, `azp=agent`
 |OpenShell |chart 0.0.92, CLI 0.1, static profiles only |++>++= v0.0.113 (v0.1.9 is latest), `providers++_++v2++_++enabled=true`, socket mount (broker config after the next release)
-|Agent path |sandboxed Hermie |*Path B*. Robert proposes proving *Path A* (`hermes-plain` {plus} csi.spiffe.io broker sidecar) first
+|Agent path |sandboxed Hermie |*Path B*. The design note proposes proving *Path A* (`hermes-plain` {plus} csi.spiffe.io broker sidecar) first
 |===
 
 == Sources
 
-link:{repo-url}/blob/main/sources/openshell-dynamic-token-grants.md[sources/openshell-dynamic-token-grants.md^] (docs v0.0.116, latest v0.1.9), link:{repo-url}/blob/main/sources/openshell-gateway-config.md[sources/openshell-gateway-config.md^], link:{repo-url}/blob/main/sources/openshell-pr-1970.md[sources/openshell-pr-1970.md^], link:{repo-url}/blob/main/sources/robert-design-note/05-spiffe-and-ztwim.md[sources/robert-design-note/05-spiffe-and-ztwim.md^], workshop repo (main, pulled 2026-11-20).
+link:{repo-url}/blob/main/sources/openshell-dynamic-token-grants.md[sources/openshell-dynamic-token-grants.md^] (docs v0.0.116, latest v0.1.9), link:{repo-url}/blob/main/sources/openshell-gateway-config.md[sources/openshell-gateway-config.md^], link:{repo-url}/blob/main/sources/openshell-pr-1970.md[sources/openshell-pr-1970.md^], link:{repo-url}/blob/main/sources/agent-identity-design-note/05-spiffe-and-ztwim.md[sources/agent-identity-design-note/05-spiffe-and-ztwim.md^], workshop repo (main, pulled 2026-11-20).
 
 link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]
