@@ -49,7 +49,7 @@ A *JWT-SVID* is a normal JWT (header.payload.signature), signed by the SPIRE Ser
 
 [WARNING]
 ====
-*How coarse our `aud` actually is.* In theory `aud` is the tightest knob here: ask for one audience per tool and a stolen token is worth almost nothing. In our lab it is the *whole MCP Gateway*, so one token is accepted for every tool behind it (Robert, Dec 3 review). The 5 minute expiry is doing most of the work, not the audience. Per-tool audiences would shrink the blast radius a lot and nothing in SPIFFE stops you, see note 06.
+*How coarse our `aud` actually is.* In theory `aud` is the tightest knob here: ask for one audience per tool and a stolen token is worth almost nothing. In our lab it is the *whole MCP Gateway*, so one token is accepted for every tool behind it (Dec 3 review). The 5 minute expiry is doing most of the work, not the audience. Per-tool audiences would shrink the blast radius a lot and nothing in SPIFFE stops you, see note 06.
 ====
 
 == How a verifier checks it
@@ -64,7 +64,7 @@ A *JWT-SVID* is a normal JWT (header.payload.signature), signed by the SPIRE Ser
 
 == JWT-SVID vs the token Hermie uses today
 
-From Robert's design note, decoded live from `/app/.hermes/mcp-tokens/gateway.json`:
+From the design note, decoded live from `/app/.hermes/mcp-tokens/gateway.json`:
 
 [cols=",,",options="header",]
 |===
@@ -136,17 +136,17 @@ X509v3 Subject Alternative Name: URI:spiffe://apps.cluster-xyz.example.com/ns/us
 Validity: 1h (defaultX509Validity)
 ....
 
-Better than JWT for proof-of-possession (it's mTLS, so a stolen cert without the key is useless). But it needs end-to-end TLS to the verifier, which is hard through OpenShift routes and the shared RHDP Keycloak ingress (Robert's option 1 risk).
+Better than JWT for proof-of-possession (it's mTLS, so a stolen cert without the key is useless). But it needs end-to-end TLS to the verifier, which is hard through OpenShift routes and the shared RHDP Keycloak ingress (option 1 risk).
 
 == The gotcha with Keycloak `private++_++key++_++jwt`
 
 RFC 7523 / OIDC client assertions want `iss == sub == client++_++id`. A JWT-SVID has `sub = spiffe://...` and `iss = https://oidc-discovery...`. They don't match. Two ways out:
 
-* Name the Keycloak client with the SPIFFE ID string and hope Keycloak tolerates `iss` (Robert's trick, unverified).
+* Name the Keycloak client with the SPIFFE ID string and hope Keycloak tolerates `iss` (unverified).
 * Use Keycloak's newer *federated client authentication / SPIFFE* support (issue 41907), which knows how to validate a JWT-SVID against a SPIFFE bundle. Details in note 05.
 
 == Sources
 
-SPIFFE JWT-SVID spec, link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1.1, 10.5.2, 10.7.2), link:{repo-url}/blob/main/sources/skycloak-jwt-svid-keycloak.md[sources/skycloak-jwt-svid-keycloak.md^], link:{repo-url}/blob/main/sources/robert-design-note/design-note.md[sources/robert-design-note/design-note.md^].
+SPIFFE JWT-SVID spec, link:{repo-url}/blob/main/sources/ocp419-ztwim-chapter10.md[sources/ocp419-ztwim-chapter10.md^] (10.1.1, 10.5.2, 10.7.2), link:{repo-url}/blob/main/sources/skycloak-jwt-svid-keycloak.md[sources/skycloak-jwt-svid-keycloak.md^], link:{repo-url}/blob/main/sources/agent-identity-design-note/design-note.md[sources/agent-identity-design-note/design-note.md^].
 
 link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]

@@ -69,7 +69,7 @@ The tempting design is "require the Keycloak token AND a JWT-SVID". *Authorino's
 
 == Option 2 (direct): Authorino validates the JWT-SVID itself
 
-Robert's fallback ++#++1, the "two-listener cryptographic AND". Use the two hops that already exist:
+Fallback ++#++1, the "two-listener cryptographic AND". Use the two hops that already exist:
 
 [source,yaml]
 ----
@@ -101,8 +101,8 @@ rules:
 
 Christian Posta's post covers the *MCP authorization spec* angle. MCP clients are OAuth clients, and dynamic client registration with secrets is awkward for agents. His answer: the MCP client authenticates to Keycloak with its *JWT-SVID* (custom `client-spiffe-jwt` SPI, now native `federated-jwt`), and the resulting token has `azp` / `client++_++id` = the SPIFFE ID. The MCP server or gateway then authorizes on that. Same as Option 1, without per-agent secrets or DCR.
 
-[[provenance-one-jti-to-join-everything-robert-fig-5]]
-== Provenance: one `jti` to join everything (Robert Fig. 5)
+[[provenance-one-jti-to-join-everything]]
+== Provenance: one `jti` to join everything (design note Fig. 5)
 
 Authorization at the gateway doesn't give you *attribution*. Plan:
 
@@ -125,6 +125,6 @@ Authorization at the gateway doesn't give you *attribution*. Plan:
 
 == Sources
 
-workshop repo `automation/gitops/tenant-policy/templates/mcp-gateway-policy.yaml` (main, pulled 2026-11-20), link:{repo-url}/blob/main/sources/robert-design-note/design-note.md[sources/robert-design-note/design-note.md^] (Fig. 4, 5), `05-spiffe-and-ztwim.md` (fallbacks), link:{repo-url}/blob/main/sources/posta-mcp-oauth-spiffe.md[sources/posta-mcp-oauth-spiffe.md^], link:{repo-url}/blob/main/sources/kuadrant-otel.md[sources/kuadrant-otel.md^].
+workshop repo `automation/gitops/tenant-policy/templates/mcp-gateway-policy.yaml` (main, pulled 2026-11-20), link:{repo-url}/blob/main/sources/agent-identity-design-note/design-note.md[sources/agent-identity-design-note/design-note.md^] (Fig. 4, 5), `05-spiffe-and-ztwim.md` (fallbacks), link:{repo-url}/blob/main/sources/posta-mcp-oauth-spiffe.md[sources/posta-mcp-oauth-spiffe.md^], link:{repo-url}/blob/main/sources/kuadrant-otel.md[sources/kuadrant-otel.md^].
 
 link:{attachmentsdir}/spiffe-spire-explained.html[Interactive version of this chapter^]

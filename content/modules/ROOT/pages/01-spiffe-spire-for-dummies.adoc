@@ -19,6 +19,11 @@ Everything in this note is about *getting* the passport. Travelling with it, who
 .The same four steps, twice
 image::passport-four-steps.svg[Getting a passport in four steps and the same four steps on OpenShift with SPIRE,link=self]
 
+[TIP]
+====
+There is an interactive version of the same analogy: link:https://rh-aiservices-bu.github.io/agent-passport-adventure[An Agent and the Very Important Passport^]. Same story in 21 animated steps, nice if you prefer to click through it.
+====
+
 Every piece of that story has a name. Each row below is the same thing three times: the passport version, what SPIFFE calls it, and what it is on {ocp-short}.
 
 [cols=",,",options="header",]

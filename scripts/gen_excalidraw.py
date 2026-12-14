@@ -270,7 +270,7 @@ def f_trust_map():
 
 def g_today_vs_target():
     d = Doc()
-    d.text(40, 10, "Our lab: today vs target (from repo + Robert's design note)", 26)
+    d.text(40, 10, "Our lab: today vs target (from repo + design note)", 26)
     d.frame(20, 60, 640, 640, "TODAY (main branch)", "bad")
     d.box(50, 110, 580, 90, "mcp-token-refresh.py (sidecar / in sandbox)", "bad", 16,
           sub="grant_type=password as realm user 'bob'\nMCP_USERNAME / MCP_PASSWORD env vars (bridge.yaml:487-489)")
